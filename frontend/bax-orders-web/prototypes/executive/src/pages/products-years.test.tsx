@@ -40,6 +40,7 @@ vi.setSystemTime(FIXTURE_TODAY)
 ;(globalThis as { __BAX_DATA__?: unknown }).__BAX_DATA__ = withMoreProducts()
 vi.resetModules()
 const { appRoutes } = await import('../routes')
+const { priceHistory, priceChange } = await import('../data/priceHistory')
 
 afterAll(() => vi.useRealTimers())
 
@@ -50,6 +51,7 @@ async function open(path = '/2026/mallar') {
 }
 
 const names = (table: HTMLElement) => within(table).queryAllByRole('rowheader').map((cell) => cell.querySelector('span')?.firstChild?.textContent)
+const row = (table: HTMLElement, id: string) => table.querySelector<HTMLTableRowElement>(`tr[data-product="${id}"]`)!
 
 async function choose(name: string, label: RegExp) {
   await userEvent.click(screen.getByRole('combobox', { name }))
@@ -67,5 +69,28 @@ describe('«Mallar» over the years', () => {
     await choose('Göstər', /^Hamısı/)
     expect(names(table)).toContain('Şlanq')
     expect(screen.getByText('5 mal tapıldı', { exact: false })).toBeInTheDocument()
+  })
+
+  it('reads each product’s average price against the year before, in the same unit only', async () => {
+    const table = await open()
+    const scissors = row(table, 'p5')
+    expect(scissors).toHaveTextContent('+20,0%')
+    expect(scissors).toHaveTextContent('5,00 ₼ → 6,00 ₼ / ədəd')
+    expect(row(table, 'p2')).toHaveTextContent('0,0%')
+    // Bought only this year: nothing to compare, said and not shown as a change.
+    expect(row(table, 'p3')).toHaveTextContent('ötən il alınmayıb')
+
+    expect(priceChange(priceHistory().get('p4'), 2026)).toBeNull()
+  })
+
+  it('shows a product’s price year by year on demand', async () => {
+    const table = await open()
+    const scissors = row(table, 'p5')
+    await userEvent.click(within(scissors).getByText('Qiymət tarixçəsi (2 il)'))
+    const years = within(scissors).getByRole('table')
+    expect(within(years).getAllByRole('row').slice(1).map((item) => item.textContent)).toEqual([
+      '20255,00 ₼ / ədəd2 ədəd10 ₼',
+      '20266,00 ₼ / ədəd2 ədəd12 ₼',
+    ])
   })
 })

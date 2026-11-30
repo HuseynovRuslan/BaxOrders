@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { Pencil, Plus, Search, Tag, Trash2 } from 'lucide-react'
 import { allLines, DATA_EDITS, products, YEAR, YEARS, type Line } from '../data/model'
-import { money, monthName } from '../lib/format'
+import { priceChange, priceHistory, type YearPrice } from '../data/priceHistory'
+import { money, monthName, percent, price, quantity } from '../lib/format'
 import { CatalogDialog, CategoryPicker, pathOf, priceText, type CatalogTask, type ProductRow } from '../ui/CatalogDialog'
 import { importEnabled, when } from '../ui/ImportButton'
 import { Select } from '../ui/Select'
 import { YearNotFound } from './NotFound'
 import { YearSelect } from './YearControls'
+import { Chip } from './YearKpi'
 import './year.css'
 
 /**
@@ -17,7 +19,8 @@ import './year.css'
  * «Geri qaytar» in «Excel yüklə» takes the last one back.
  *
  * With several years in the catalogue (owner, 2026-11-26): the list opens on the products bought in the year on screen,
- * largest amount first — «Hamısı» shows the rest.
+ * largest amount first — «Hamısı» shows the rest; each product's average price against the year before, and its
+ * price year by year.
  */
 type View = 'year' | 'all'
 
@@ -28,6 +31,7 @@ export function ProductsPage() {
   const [picked, setPicked] = useState({ root: '', mid: '', leaf: '' })
   const [sort, setSort] = useState<'ad' | 'mebleg'>('mebleg')
   const [view, setView] = useState<View>('year')
+  const history = useMemo(() => priceHistory(), [])
   const [limit, setLimit] = useState(60)
   const [task, setTask] = useState<CatalogTask | null>(null)
   // The import key, typed once for the visit: every edit on the page uses it.
@@ -144,6 +148,7 @@ export function ProductsPage() {
               <tr>
                 <th scope="col" className={`${head} min-w-[15rem] text-left`}>Mal</th>
                 <th scope="col" className={`${head} w-px whitespace-nowrap text-right`}>Son qiymət</th>
+                <th scope="col" className={`${head} w-px whitespace-nowrap text-right`} title="İlin bütün ödənişli alışları üzrə orta qiymət (məbləğ ÷ miqdar), ötən ilin ortası ilə, eyni vahiddə">Orta qiymət, ötən ilə görə</th>
                 <th scope="col" className={`${head} w-px whitespace-nowrap text-right`}>{YEAR} üzrə məbləğ</th>
                 <th scope="col" className={`${head} w-px whitespace-nowrap text-right`}>Sətir</th>
                 {importEnabled && <th scope="col" className={`${head} w-px`}><span className="sr-only">Əməliyyatlar</span></th>}
@@ -157,11 +162,13 @@ export function ProductsPage() {
                     <th scope="row" className={`${cell} text-left font-semibold text-(--y-ink)`}>
                       <span className="block break-words">{row.product.name}</span>
                       <span className="mt-0.5 block text-[11px] font-normal leading-snug text-(--y-muted)">{row.path}</span>
+                      <PriceYears years={history.get(row.product.id)} />
                     </th>
                     <td className={`${cell} tnum whitespace-nowrap text-right`}>
                       {text === '—' ? <span className="text-(--y-muted)">—</span> : <span className="block text-(--y-ink)">{text}</span>}
                       {note(row) && <span className="mt-0.5 block text-[11px] text-(--y-muted)">{note(row)}</span>}
                     </td>
+                    <td className={`${cell} tnum whitespace-nowrap text-right`}><PriceAgainst years={history.get(row.product.id)} /></td>
                     <td className={`${cell} tnum whitespace-nowrap text-right font-semibold`}>{row.lines.length ? money(row.amount) : <span className="font-normal text-(--y-muted)">—</span>}</td>
                     <td className={`${cell} tnum whitespace-nowrap text-right ${row.lines.length ? 'text-(--y-ink-2)' : 'text-(--y-muted)'}`}>{row.lines.length}</td>
                     {importEnabled && (
@@ -189,6 +196,56 @@ export function ProductsPage() {
 
       {task && <CatalogDialog key={task.kind + (task.kind === 'add' ? '' : task.row.product.id)} task={task} keyValue={key} onKey={setKey} onClose={() => setTask(null)} />}
     </div>
+  )
+}
+
+/** The year's average price against the year before's, in the same unit: the chip, and the two prices under it. */
+function PriceAgainst({ years }: { years: readonly YearPrice[] | undefined }) {
+  const change = priceChange(years, YEAR)
+  if (!change) {
+    const reason = !years?.some((item) => item.year === YEAR)
+      ? `${YEAR} ilində alınmayıb`
+      : !years.some((item) => item.year === YEAR - 1) ? 'ötən il alınmayıb' : 'müqayisə mümkün deyil: vahid fərqlidir və ya qiymət yoxdur'
+    return <span className="text-(--y-muted)" title={reason}><span aria-hidden="true">—</span><span className="sr-only">{reason}</span></span>
+  }
+  const delta = change.current.price! - change.previous.price!
+  const way = Math.abs(delta) < 0.005 ? 'flat' : delta > 0 ? 'up' : 'down'
+  return (
+    <>
+      <Chip change={{ kind: 'value', way, pct: change.pct, delta, text: percent(change.pct) }} />
+      <span className="mt-0.5 block text-[11px] text-(--y-muted)">{price(change.previous.price)} → {price(change.current.price, change.current.unit)}</span>
+    </>
+  )
+}
+
+/** A product's average price, quantity and amount in every year it was bought: open on demand under its name. */
+function PriceYears({ years }: { years: readonly YearPrice[] | undefined }) {
+  if (!years || years.length < 2) return null
+  return (
+    <details className="mt-1 font-normal">
+      <summary className="inline-flex min-h-7 cursor-pointer items-center text-[11px] font-semibold text-(--y-bar)">Qiymət tarixçəsi ({years.length} il)</summary>
+      <table className="mt-1 text-[11.5px]">
+        <caption className="sr-only">Orta qiymət illər üzrə</caption>
+        <thead>
+          <tr className="text-(--y-muted)">
+            <th scope="col" className="pr-3 text-left font-semibold">İl</th>
+            <th scope="col" className="pr-3 text-right font-semibold">Orta qiymət</th>
+            <th scope="col" className="pr-3 text-right font-semibold">Miqdar</th>
+            <th scope="col" className="text-right font-semibold">Məbləğ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {years.map((item) => (
+            <tr key={item.year} className={item.year === YEAR ? 'font-bold text-(--y-ink)' : 'text-(--y-ink-2)'}>
+              <td className="tnum pr-3 text-left">{item.year}</td>
+              <td className="tnum pr-3 text-right">{item.price === null ? <span title="Vahidlər fərqlidir və ya ödənişli alış yoxdur">—</span> : price(item.price, item.unit)}</td>
+              <td className="tnum pr-3 text-right">{item.qty === null ? '—' : quantity(item.qty, item.unit)}</td>
+              <td className="tnum text-right">{money(item.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   )
 }
 
