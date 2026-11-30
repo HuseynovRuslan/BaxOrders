@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { orderChanges, PRICE_CHANGE_THRESHOLD, type Basis, type Move, type OrderChangeRow, type Period } from '../data/analysis'
+import { noComparison, orderChanges, PRICE_CHANGE_THRESHOLD, type Basis, type Move, type OrderChangeRow, type Period } from '../data/analysis'
 import { categories, products } from '../data/model'
 import { minus, percent, price as formatPrice, quantity as formatQuantity, quantityParts, signedMoney } from '../lib/format'
 import { ComparisonSelect, Delta, PeriodNote } from './parts'
@@ -116,7 +116,7 @@ export function OrderChanges({ month, period, siteId, basis, onBasis, productHre
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 id="changes-title" className="text-lg font-semibold text-ink">Dəyişən mallar</h2>
-            <p className="text-sm text-muted">{period.unavailable ? 'Müqayisə üçün əvvəlki ay yoxdur' : `Müqayisə: ${period.label}`}</p>
+            <p className="text-sm text-muted">{period.unavailable ? noComparison(period) : `Müqayisə: ${period.label}`}</p>
           </div>
           <ComparisonSelect basis={basis} onChange={onBasis} label="Nə ilə müqayisə" />
         </div>

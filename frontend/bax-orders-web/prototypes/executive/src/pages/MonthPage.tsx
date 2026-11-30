@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Check, ChevronLeft, ChevronRight, Hourglass, Wrench } from 'lucide-react'
 import {
-  approvalDrift, approvalOf, basisOptions, categoryRows, figure, hasData, isValidMonth, linesFor, outsideRequestsIn, siteRows,
+  approvalDrift, approvalOf, basisOptions, categoryRows, figure, hasData, isValidMonth, linesFor, noComparison, outsideRequestsIn, siteRows,
   type Basis, type BreakdownRow, type Figure, type Kind, type Period,
 } from '../data/analysis'
 import { monthsWithDataIn, TODAY, YEAR, YEARS } from '../data/model'
@@ -238,7 +238,7 @@ function Figures({ month, kind, period, total, note }: { month: number; kind: Ki
         <dt className="text-xs font-semibold text-(--y-muted)">{comparisonLabel}</dt>
         {missing ? (
           <dd className="mt-1.5 text-sm text-(--y-muted)">
-            {period.unavailable ? 'Müqayisə üçün əvvəlki ay yoxdur.' : `Məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.`}
+            {period.unavailable ? `${noComparison(period)}.` : `Məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.`}
           </dd>
         ) : (
           <>

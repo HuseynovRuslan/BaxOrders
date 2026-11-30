@@ -116,7 +116,7 @@ function Overview({ result, month, period, product, siteRows, supplierRows, onSi
 }) {
   const verdict = explain(result, period)
   const unit = result.current.units[0] ?? result.comparison?.units[0] ?? product.unit
-  const columnLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : 'Əvvəlki ay'
+  const columnLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : period.basis === 'yoy' ? 'Ötən ilin eyni ayı' : 'Əvvəlki ay'
   const contributors = siteRows.filter((row) => (row.comparison.deltaAmount ?? 0) !== 0).slice(0, 3)
 
   return (
@@ -449,7 +449,7 @@ function SplitTable({ label, nameHeader, intro, rows, total, month, period, prod
   period: Period
   product: Product
 }) {
-  const compareLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : 'Əvvəlki ay'
+  const compareLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : period.basis === 'yoy' ? 'Ötən ilin eyni ayı' : 'Əvvəlki ay'
   const columns = 'lg:grid-cols-[minmax(12rem,1fr)_13rem_13rem_11rem]'
   return (
     <section aria-label={label} className="rounded-lg border border-line bg-paper">

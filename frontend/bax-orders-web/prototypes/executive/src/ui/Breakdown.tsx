@@ -35,7 +35,8 @@ export function Breakdown({ label, nameHeader, rows, total, period, hrefOf, supp
   const columns = products
     ? 'md:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem_12rem] lg:grid-cols-[minmax(0,1fr)_7.5rem_9rem_8.5rem_8.5rem_10.5rem]'
     : 'md:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem_12rem]'
-  const compareHeader = period.isAverage ? 'Müqayisə (orta)' : 'Əvvəlki ay'
+  const yearAgo = period.basis === 'yoy'
+  const compareHeader = period.isAverage ? 'Müqayisə (orta)' : yearAgo ? 'Ötən ilin eyni ayı' : 'Əvvəlki ay'
 
   if (rows.length === 0) {
     return <p className="rounded-lg border border-dashed border-line-2 bg-paper p-6 text-center text-muted">{emptyText ?? 'Bu səviyyədə sifariş yoxdur.'}</p>
@@ -97,7 +98,7 @@ export function Breakdown({ label, nameHeader, rows, total, period, hrefOf, supp
                   {products && row.suppliers?.length
                     ? <Suppliers items={row.suppliers} href={suppliersHrefOf?.(row)} />
                     : products && row.suppliersBefore?.length
-                      ? <Suppliers items={row.suppliersBefore} href={suppliersHrefOf?.(row)} before={period.isAverage ? 'Müqayisə dövründə' : 'Əvvəlki ay'} />
+                      ? <Suppliers items={row.suppliersBefore} href={suppliersHrefOf?.(row)} before={period.isAverage ? 'Müqayisə dövründə' : yearAgo ? 'Ötən ilin eyni ayı' : 'Əvvəlki ay'} />
                       : null}
                   {products && row.figure.hasCurrent && (
                     <span className="tnum mt-1 block text-sm text-ink-2 lg:hidden">
@@ -129,7 +130,7 @@ export function Breakdown({ label, nameHeader, rows, total, period, hrefOf, supp
                   {row.figure.hasCurrent ? <Money value={row.figure.current} exact={products} className="font-semibold" /> : <span className="text-sm text-muted">Bu ay yoxdur</span>}
                 </span>
                 <span role="cell" className="tnum text-sm text-muted md:text-right md:text-ink-2">
-                  <span className="md:hidden">{period.isAverage ? 'Orta' : 'Əvvəlki ay'}: </span>
+                  <span className="md:hidden">{period.isAverage ? 'Orta' : yearAgo ? 'Ötən il' : 'Əvvəlki ay'}: </span>
                   {period.unavailable ? '—' : row.figure.hasComparison ? <Money value={row.figure.comparison} size="sm" exact={products} /> : 'yox idi'}
                 </span>
                 <span role="cell" className="flex justify-end text-sm">
@@ -149,7 +150,7 @@ export function Breakdown({ label, nameHeader, rows, total, period, hrefOf, supp
           {products && <span role="cell" className="hidden lg:block" />}
           <span role="cell" className="text-right"><Money value={total.current} exact={products} className="font-semibold" /></span>
           <span role="cell" className="tnum text-sm text-ink-2 md:text-right">
-            <span className="md:hidden text-muted">{period.isAverage ? 'Orta' : 'Əvvəlki ay'}: </span>
+            <span className="md:hidden text-muted">{period.isAverage ? 'Orta' : yearAgo ? 'Ötən il' : 'Əvvəlki ay'}: </span>
             {period.unavailable ? '—' : <Money value={total.comparison} size="sm" exact={products} />}
           </span>
           <span role="cell" className="flex justify-end text-sm">

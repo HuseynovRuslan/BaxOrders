@@ -571,7 +571,7 @@ function MonthTip({ id, tile, kind, scope, scoped, change, anchor, open }: {
         {change.kind === 'value' ? (
           <>
             <div className="flex justify-between gap-3">
-              <dt className="opacity-75">{tile.period?.isAverage ? 'Ortalama' : `Əvvəlki ay · ${monthNameIn(tile.month - 1, YEAR)}`}</dt>
+              <dt className="opacity-75">{tile.period?.isAverage ? 'Ortalama' : tile.period?.basis === 'yoy' ? `Ötən il · ${monthNameIn(tile.month - 12, YEAR)}` : `Əvvəlki ay · ${monthNameIn(tile.month - 1, YEAR)}`}</dt>
               <dd className="tnum font-semibold">{money(tile.comparison)}</dd>
             </div>
             {tile.period?.isAverage && <div className="-mt-0.5 opacity-60">{monthRange(tile.period.months, YEAR)}</div>}

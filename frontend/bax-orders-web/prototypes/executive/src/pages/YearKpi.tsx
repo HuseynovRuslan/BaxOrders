@@ -538,7 +538,7 @@ function ChangePanel({ reading, kpi }: { reading: YearReading; kpi: KpiPanelStat
   const tile = reading.latest!
   const change = changeOf(tile)
   const period = tile.period ?? resolvePeriod(tile.month, reading.basis)
-  const against = period.isAverage ? `Ortalama (${monthRange(period.months, YEAR)})` : monthNameIn(tile.month - 1, YEAR)
+  const against = period.isAverage ? `Ortalama (${monthRange(period.months, YEAR)})` : monthNameIn(tile.month - (period.basis === 'yoy' ? 12 : 1), YEAR)
   const title = `${monthName(tile.month)}, ${basisReference[reading.basis]}`
   if (change.kind === 'none') {
     return (

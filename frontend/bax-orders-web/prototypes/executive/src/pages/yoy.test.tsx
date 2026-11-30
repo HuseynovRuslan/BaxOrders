@@ -1,4 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { useFixture } from '../test/fixture'
 
 /*
@@ -8,10 +11,17 @@ import { useFixture } from '../test/fixture'
  */
 
 useFixture()
+const { appRoutes } = await import('../routes')
 const { resolvePeriod, figure } = await import('../data/analysis')
 const { computePivot, readAnalysis } = await import('../lib/pivot')
 
 afterAll(() => vi.useRealTimers())
+
+function open(path: string) {
+  const router = createMemoryRouter(appRoutes(''), { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
 
 describe('the same month a year before', () => {
   it('reads the month twelve before, never the month before', () => {
@@ -26,5 +36,29 @@ describe('the same month a year before', () => {
     const pivot = computePivot(readAnalysis(new URLSearchParams()), 'monthly', 'yoy')
     expect(pivot.comparisonMonths).toEqual([-1])
     expect(pivot.comparisonAmount).toBe(150)
+  })
+
+  it('is offered under «Müqayisə üçün» and kept in the address', async () => {
+    const router = open('/2026')
+    await screen.findByRole('heading', { level: 1, name: 'İllik icmal 2026' })
+    await userEvent.click(screen.getByRole('combobox', { name: 'Müqayisə üçün' }))
+    const list = await screen.findByRole('listbox', { name: 'Müqayisə üçün' })
+    await userEvent.click(within(list).getAllByRole('option').find((option) => option.textContent === 'Ötən ilin eyni ayı')!)
+    expect(new URLSearchParams(router.state.location.search).get('muq')).toBe('otenil')
+    expect(screen.getByText(/Fərqlər ötən ilin eyni ayına görə/)).toBeInTheDocument()
+  })
+
+  it('shows a month against the same month a year before on its own page', async () => {
+    open('/2026/11?muq=otenil')
+    const label = await screen.findByText('Noyabr 2025', { selector: 'dt' })
+    const card = label.closest('div')!
+    expect(card).toHaveTextContent('150 ₼')
+    expect(card).toHaveTextContent('bütün ayın sifarişləri')
+  })
+
+  it('says there is nothing a year before 2025, without naming a year with no figures', async () => {
+    open('/2025/11?muq=otenil')
+    expect(await screen.findByText('Ötən ilin eyni ayı üçün məlumat yoxdur.')).toBeInTheDocument()
+    expect(screen.getByRole('main').textContent).not.toContain('2024')
   })
 })
