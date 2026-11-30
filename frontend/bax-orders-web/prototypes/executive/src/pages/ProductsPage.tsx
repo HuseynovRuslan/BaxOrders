@@ -15,13 +15,19 @@ import './year.css'
  * and how many order lines it has — and, for the owner, a price changed from a month on, a name or category put right,
  * a product taken out, a new one added. Each edit is checked on the server first and applied only when confirmed;
  * «Geri qaytar» in «Excel yüklə» takes the last one back.
+ *
+ * With several years in the catalogue (owner, 2026-11-26): the list opens on the products bought in the year on screen,
+ * largest amount first — «Hamısı» shows the rest.
  */
+type View = 'year' | 'all'
+
 export function ProductsPage() {
   const year = Number(useParams().year)
   const rows = useMemo(rowsOf, [])
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState({ root: '', mid: '', leaf: '' })
-  const [sort, setSort] = useState<'ad' | 'mebleg'>('ad')
+  const [sort, setSort] = useState<'ad' | 'mebleg'>('mebleg')
+  const [view, setView] = useState<View>('year')
   const [limit, setLimit] = useState(60)
   const [task, setTask] = useState<CatalogTask | null>(null)
   // The import key, typed once for the visit: every edit on the page uses it.
@@ -30,7 +36,9 @@ export function ProductsPage() {
   if (year !== YEAR) return <YearNotFound />
 
   const needle = query.trim().toLocaleLowerCase('az')
+  const bought = rows.filter((row) => row.lines.length > 0).length
   const shown = rows
+    .filter((row) => view === 'all' || row.lines.length > 0)
     .filter((row) => (!picked.root || row.product.rootId === picked.root)
       && (!picked.mid || row.product.midId === picked.mid)
       && (!picked.leaf || row.product.leafId === picked.leaf)
@@ -49,7 +57,7 @@ export function ProductsPage() {
         <div className="min-w-0">
           <h1 id="page-title" tabIndex={-1} className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] outline-none">Mallar</h1>
           <p className="mt-1 max-w-4xl text-sm text-(--y-muted)">
-            {rows.length} mal. Son qiymət və məbləğ {YEAR} ilinin sifarişlərindəndir. Qiymət, ad, kateqoriya, yeni mal və silinmə hamı üçün keçərlidir: hər dəyişiklik əvvəl yoxlanır, sonra təsdiqlənir.
+            {rows.length} mal, onlardan {bought} mal {YEAR} ilində alınıb. Son qiymət və məbləğ {YEAR} ilinin sifarişlərindəndir. Qiymət, ad, kateqoriya, yeni mal və silinmə hamı üçün keçərlidir: hər dəyişiklik əvvəl yoxlanır, sonra təsdiqlənir.
           </p>
         </div>
         {importEnabled && (
@@ -97,13 +105,37 @@ export function ProductsPage() {
           )}
           <div className="grid gap-3 @2xl:col-span-full @xl:grid-cols-[minmax(0,1fr)_auto] @5xl:col-span-1">
             <CategoryPicker value={picked} onChange={(next) => { setPicked(next); setLimit(60) }} allowAll labels="filter" />
-            <div className={filterLabel}>
-              Sırala
-              <Select label="Sırala" value={sort} options={[{ value: 'ad', label: 'Ad' }, { value: 'mebleg', label: 'Məbləğ' }]} onChange={(value) => setSort(value as 'ad' | 'mebleg')} className="w-full @xl:min-w-32" />
+            <div className="grid gap-3 @md:grid-cols-2">
+              <div className={filterLabel}>
+                Göstər
+                <Select
+                  label="Göstər"
+                  value={view}
+                  options={[
+                    { value: 'year', label: `${YEAR} ilində alınanlar (${bought})`, display: `${YEAR} ilində alınanlar` },
+                    { value: 'all', label: `Hamısı (${rows.length})`, display: 'Hamısı' },
+                  ]}
+                  onChange={(value) => { setView(value as View); setLimit(60) }}
+                  className="w-full @xl:min-w-44"
+                />
+              </div>
+              <div className={filterLabel}>
+                Sırala
+                <Select
+                  label="Sırala"
+                  value={sort}
+                  options={[{ value: 'ad', label: 'Ad' }, { value: 'mebleg', label: 'Məbləğ' }]}
+                  onChange={(value) => setSort(value as 'ad' | 'mebleg')}
+                  className="w-full @xl:min-w-32"
+                />
+              </div>
             </div>
           </div>
         </div>
-        <p aria-live="polite" className="text-xs text-(--y-muted)">{shown.length} mal tapıldı</p>
+        <p aria-live="polite" className="text-xs text-(--y-muted)">
+          {shown.length} mal tapıldı
+          {view === 'year' && rows.length > bought && <> · {rows.length - bought} mal {YEAR} ilində alınmayıb — «Göstər: Hamısı»</>}
+        </p>
 
         <div role="region" aria-label="Mallar" tabIndex={0} className="relative -mx-1 overflow-x-auto px-1">
           {/* The name takes the room; the figures and the buttons sit together at the right, as narrow as they are. */}
