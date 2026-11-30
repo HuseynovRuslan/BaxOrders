@@ -44,7 +44,8 @@ Two rounds of answers are recorded here. **CB-01 … CB-24** answered the questi
 workbook (2026-09-22). **CB-25 … CB-37** answered the questions the corrected workbook raised, including
 the July–September ones, and are marked by id in each table below. **CB-38 … CB-40** were given while Task 3G-B was
 being prepared. **CB-41 … CB-43** answered the questions the merged 2022–2026 workbook raised (2026-11-24); they also
-link the areas map's location records LOC-0002, LOC-0018 and LOC-0031 to their objects.
+link the areas map's location records LOC-0002, LOC-0018 and LOC-0031 to their objects. **CB-44** (2026-11-30) follows
+the renaming in the workbook's v4.
 
 ### Locations
 
@@ -66,6 +67,7 @@ link the areas map's location records LOC-0002, LOC-0018 and LOC-0031 to their o
 | CB-41 | `MDU` (423 rows, 2022-11 … 2026-08), `Moskva Dövlət Universiteti` (15 rows, 2026-09 … 2026-10) | **Moskva Dövlət Universiteti** | Business (2026-11-24): one and the same location. The two names never share a month, so the name changed in September 2026. The areas map's record LOC-0002 «MQU Universiteti» is this location. | One location; `MDU` becomes an alias. The owner writes the full name in the workbook's «Obyekt» column. Map: LOC-0002 → `moskva-dovlet-universiteti`. |
 | CB-42 | `Azərsu` (1222 rows, 2022-10 … 2026-01), `Yasamal (Azərsu)` (148 rows, 2026-02 … 2026-10) | **Azərsu** | Business (2026-11-24): one and the same location. The two names never share a month. The owner chose the short name. | One location; `Yasamal (Azərsu)` becomes an alias. The owner writes «Azərsu» in the workbook. No map record names it. |
 | CB-43 | `Bibiheybət`, `Bibiheybət məscidi` | two **separate** locations | Business (2026-11-24): two objects. Both order in the same months (35 of them). `Bibiheybət` is the areas map's LOC-0031 «Bibiheybət qəsəbəsi». `Bibiheybət məscidi` is LOC-0018, which has the same name. | Two `Location` records, never merged (NM-18). Map: LOC-0031 → `bibiheybet`, LOC-0018 → `bibiheybet-mescidi`. This closes the map's question of which pin «Bibiheybət» belongs to. |
+| CB-44 | `Bibiheybət` (to v12), `Bibiheybət Qəsəbəsi` (from `…2022-2026_Yekun_Yenilenmis_v4.xlsx`) | **Bibiheybət Qəsəbəsi** | Business (2026-11-30): the same object, renamed in the workbook. In v4 every one of its rows carries the new name and the old one is gone. | One location; `Bibiheybət` becomes an alias. Map: LOC-0031 → `bibiheybet-qesebesi`. Still separate from `Bibiheybət məscidi` (NM-18). |
 
 Answers CB-02 … CB-06 and CB-25 all chose the **longer, fuller form** as the canonical display name. That
 convention is applied to the data-backed location pairs below (DB-04).

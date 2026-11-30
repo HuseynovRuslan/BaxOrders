@@ -38,7 +38,8 @@ export const FINANCE_LINKS: Readonly<Record<string, FinanceLink>> = {
   // The owner's answers on the merged 2022–2026 workbook (2026-11-24). «Moskva Dövlət Universiteti» is the full name the
   // owner writes in place of «MDU»: the current figures have neither name, and the link works once that workbook is in.
   'LOC-0002': { siteId: 'moskva-dovlet-universiteti', sourceName: 'Moskva Dövlət Universiteti', basis: 'business', ref: 'CB-41' },
-  'LOC-0031': { siteId: 'bibiheybet', sourceName: 'Bibiheybət', basis: 'business', ref: 'CB-43' },
+  // «Bibiheybət» (CB-43) is written «Bibiheybət Qəsəbəsi» from the 2022–2026 workbook v4 on: one object, renamed (CB-44).
+  'LOC-0031': { siteId: 'bibiheybet-qesebesi', sourceName: 'Bibiheybət Qəsəbəsi', basis: 'business', ref: 'CB-44' },
   // Accepted from the data (DB-04: the short and the long name are one object; still active after the corrected
   // workbook, result B), not said by the owner.
   'LOC-0035': { siteId: 'xetai', sourceName: 'Xətai', basis: 'data', ref: 'DB-04' },
