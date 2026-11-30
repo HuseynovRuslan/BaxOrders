@@ -1408,7 +1408,7 @@ function Notes({ pivot, reading }: { pivot: Pivot; reading: AnalysisReading }) {
       {pivot.rows.length > 0 && (
         <li>
           {analysis.rows === 'ay'
-            ? `Hər ay ${basisReference[basis]} müqayisə olunur, yalnız seçilmiş dövrün ayları ilə.`
+            ? basis === 'yoy' ? 'Hər ay ötən ilin eyni ayı ilə müqayisə olunur.' : `Hər ay ${basisReference[basis]} müqayisə olunur, yalnız seçilmiş dövrün ayları ilə.`
             : pivot.comparisonLabel
               ? `Fərq: ${pivot.latest ? monthName(pivot.latest) : 'son ay'}, müqayisə: ${pivot.comparisonLabel}.`
               : 'Fərq: seçilmiş dövrdə müqayisə üçün əvvəlki ay yoxdur.'}{' '}

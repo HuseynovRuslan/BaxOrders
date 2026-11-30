@@ -1,6 +1,6 @@
 import { useLocation, useSearchParams } from 'react-router'
-import { kindOptions, quantityOf, resolvePeriod, type Basis, type Kind, type Period, type QuantityFigure } from '../data/analysis'
-import { allLines, allSuppliers, categories, LAST_MONTH_WITH_DATA, monthsWithData, products, sites, YEAR, type Line, type Product } from '../data/model'
+import { kindOptions, noComparison, quantityOf, resolvePeriod, type Basis, type Kind, type Period, type QuantityFigure } from '../data/analysis'
+import { allLines, allSuppliers, categories, LAST_MONTH_WITH_DATA, linesByMonth, monthsWithData, products, sites, YEAR, type Line, type Product } from '../data/model'
 import { monthName, monthRange, percent, shortMonthNames } from './format'
 import { paths, useComparison } from './links'
 import { filterParams, type Change } from './year'
@@ -262,6 +262,8 @@ type RangePeriod = Period & { /** Months the rule would take fall before the ran
  */
 function periodWithin(month: number, basis: Basis, from: number): RangePeriod {
   const full = resolvePeriod(month, basis)
+  // The same month a year before is named by the rule itself, never a month of the range the reader left out.
+  if (basis === 'yoy') return { ...full, cut: false }
   const months = full.months.filter((item) => item >= from)
   if (months.length === full.months.length) return { ...full, cut: false }
   const unavailable = months.length === 0
@@ -280,7 +282,7 @@ function changeFrom(current: number, comparison: number | null, month: number | 
   if (!month || !period) return { kind: 'none', text: 'müqayisə yoxdur', detail: 'Seçilmiş dövrdə sifariş yoxdur.' }
   if (!current) return { kind: 'none', text: 'sifariş yoxdur', detail: `${monthName(month)} ayında bu filtrdə sifariş yoxdur.` }
   if (period.unavailable) {
-    return { kind: 'none', text: 'müqayisə yoxdur', detail: period.cut ? 'Seçilmiş dövrdə müqayisə üçün əvvəlki ay yoxdur.' : 'Müqayisə üçün əvvəlki ay yoxdur.' }
+    return { kind: 'none', text: 'müqayisə yoxdur', detail: period.cut ? 'Seçilmiş dövrdə müqayisə üçün əvvəlki ay yoxdur.' : `${noComparison(period)}.` }
   }
   if (period.incomplete) return { kind: 'none', text: 'məlumat azdır', detail: `Müqayisə üçün məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.` }
   if (!comparison) return { kind: 'none', text: 'yeni', detail: 'Müqayisə dövründə sifariş yoxdur.' }
@@ -355,6 +357,21 @@ export function computePivot(analysis: Analysis, kind: Kind, basis: Basis): Pivo
     total += line.amount
     count++
   }
+  // A comparison month before the year on screen (the same month a year before): its lines, through the same filters.
+  const earlier = new Map<number, Line[]>()
+  const linesOf = (month: number): Line[] => {
+    if (month >= 1) return byMonth.get(month) ?? []
+    let found = earlier.get(month)
+    if (!found) earlier.set(month, (found = (linesByMonth.get(month) ?? []).filter(test)))
+    return found
+  }
+  for (const month of periodMonths) {
+    if (month >= 1) continue
+    for (const line of linesOf(month)) {
+      comparisonTotal += line.amount
+      if (!monthRows) { const row = rowOf(rowKey(line)); row.comparison += line.amount; row.beforeLines.push(line) }
+    }
+  }
 
   const sumOf = (lines: readonly Line[] | undefined) => round2((lines ?? []).reduce((sum, line) => sum + line.amount, 0))
   // Quantities only where they belong to one product: a product's row, or a month's row when one product is chosen.
@@ -366,7 +383,7 @@ export function computePivot(analysis: Analysis, kind: Kind, basis: Basis): Pivo
     if (monthRows) {
       const month = Number(key)
       const own = periodWithin(month, basis, analysis.from)
-      const before = own.unavailable ? [] : own.months.flatMap((item) => byMonth.get(item) ?? [])
+      const before = own.unavailable ? [] : own.months.flatMap(linesOf)
       current = sumOf(byMonth.get(month))
       comparison = own.unavailable ? null : round2(sumOf(before) / own.months.length)
       change = changeFrom(current, comparison, month, own)

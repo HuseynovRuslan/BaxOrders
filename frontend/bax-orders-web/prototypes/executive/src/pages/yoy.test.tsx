@@ -9,6 +9,7 @@ import { useFixture } from '../test/fixture'
 
 useFixture()
 const { resolvePeriod, figure } = await import('../data/analysis')
+const { computePivot, readAnalysis } = await import('../lib/pivot')
 
 afterAll(() => vi.useRealTimers())
 
@@ -19,5 +20,11 @@ describe('the same month a year before', () => {
     expect(figure(11, period, { kind: 'monthly' })).toMatchObject({ current: 170, comparison: 150, delta: 20 })
     // January against January, not against December.
     expect(resolvePeriod(1, 'yoy').months).toEqual([-11])
+  })
+
+  it('compares the analysis table’s latest month with the year before, whatever range is chosen', () => {
+    const pivot = computePivot(readAnalysis(new URLSearchParams()), 'monthly', 'yoy')
+    expect(pivot.comparisonMonths).toEqual([-1])
+    expect(pivot.comparisonAmount).toBe(150)
   })
 })
