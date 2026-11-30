@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { Pencil, Plus, Search, Tag, Trash2 } from 'lucide-react'
 import { allLines, DATA_EDITS, products, YEAR, YEARS, type Line } from '../data/model'
-import { priceChange, priceHistory, type YearPrice } from '../data/priceHistory'
+import { nameKey, priceChange, priceHistory, type YearPrice } from '../data/priceHistory'
 import { money, monthName, percent, price, quantity } from '../lib/format'
 import { CatalogDialog, CategoryPicker, pathOf, priceText, type CatalogTask, type ProductRow } from '../ui/CatalogDialog'
 import { importEnabled, when } from '../ui/ImportButton'
@@ -20,9 +20,9 @@ import './year.css'
  *
  * With several years in the catalogue (owner, 2026-11-26): the list opens on the products bought in the year on screen,
  * largest amount first — «Hamısı» shows the rest; each product's average price against the year before, and its
- * price year by year.
+ * price year by year; and «Eyni adlı mallar» puts the products that share a name side by side, to be checked.
  */
-type View = 'year' | 'all'
+type View = 'year' | 'all' | 'twins'
 
 export function ProductsPage() {
   const year = Number(useParams().year)
@@ -32,6 +32,12 @@ export function ProductsPage() {
   const [sort, setSort] = useState<'ad' | 'mebleg'>('mebleg')
   const [view, setView] = useState<View>('year')
   const history = useMemo(() => priceHistory(), [])
+  // How many products carry each name: more than one is a pair to check, never merged here.
+  const twins = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const row of rows) counts.set(nameKey(row.product.name), (counts.get(nameKey(row.product.name)) ?? 0) + 1)
+    return counts
+  }, [rows])
   const [limit, setLimit] = useState(60)
   const [task, setTask] = useState<CatalogTask | null>(null)
   // The import key, typed once for the visit: every edit on the page uses it.
@@ -40,14 +46,19 @@ export function ProductsPage() {
   if (year !== YEAR) return <YearNotFound />
 
   const needle = query.trim().toLocaleLowerCase('az')
+  const twinOf = (row: ProductRow) => twins.get(nameKey(row.product.name)) ?? 1
   const bought = rows.filter((row) => row.lines.length > 0).length
+  const twinRows = rows.filter((row) => twinOf(row) > 1).length
   const shown = rows
-    .filter((row) => view === 'all' || row.lines.length > 0)
+    .filter((row) => view === 'all' || (view === 'year' ? row.lines.length > 0 : twinOf(row) > 1))
     .filter((row) => (!picked.root || row.product.rootId === picked.root)
       && (!picked.mid || row.product.midId === picked.mid)
       && (!picked.leaf || row.product.leafId === picked.leaf)
       && (!needle || row.product.name.toLocaleLowerCase('az').includes(needle) || row.path.toLocaleLowerCase('az').includes(needle)))
-    .sort(sort === 'ad' ? (left, right) => left.product.name.localeCompare(right.product.name, 'az') : (left, right) => right.amount - left.amount)
+    .sort(view === 'twins'
+      // A name's products side by side.
+      ? (left, right) => nameKey(left.product.name).localeCompare(nameKey(right.product.name), 'az') || left.path.localeCompare(right.path, 'az')
+      : sort === 'ad' ? (left, right) => left.product.name.localeCompare(right.product.name, 'az') : (left, right) => right.amount - left.amount)
   // A row's buttons: one size, one icon size, one gap; lit a step above the row's own hover, deletion in a quiet red.
   const action = 'inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-semibold text-(--y-ink-2) transition-colors hover:bg-(--y-action-hover) hover:text-(--y-ink) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--y-bar) motion-reduce:transition-none'
   const filterLabel = 'flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-(--y-muted)'
@@ -118,6 +129,7 @@ export function ProductsPage() {
                   options={[
                     { value: 'year', label: `${YEAR} ilində alınanlar (${bought})`, display: `${YEAR} ilində alınanlar` },
                     { value: 'all', label: `Hamısı (${rows.length})`, display: 'Hamısı' },
+                    { value: 'twins', label: `Eyni adlı mallar (${twinRows})`, display: 'Eyni adlı mallar' },
                   ]}
                   onChange={(value) => { setView(value as View); setLimit(60) }}
                   className="w-full @xl:min-w-44"
@@ -130,6 +142,8 @@ export function ProductsPage() {
                   value={sort}
                   options={[{ value: 'ad', label: 'Ad' }, { value: 'mebleg', label: 'Məbləğ' }]}
                   onChange={(value) => setSort(value as 'ad' | 'mebleg')}
+                  disabled={view === 'twins'}
+                  title={view === 'twins' ? 'Eyni adlı mallar adla, yan-yana düzülür' : undefined}
                   className="w-full @xl:min-w-32"
                 />
               </div>
@@ -139,6 +153,7 @@ export function ProductsPage() {
         <p aria-live="polite" className="text-xs text-(--y-muted)">
           {shown.length} mal tapıldı
           {view === 'year' && rows.length > bought && <> · {rows.length - bought} mal {YEAR} ilində alınmayıb — «Göstər: Hamısı»</>}
+          {view === 'twins' && <> · eyni adda birdən çox mal: kateqoriyası, vahidi və ya kodu fərqlidir. Birləşdirmək lazımdırsa, Excel-də düzəldin.</>}
         </p>
 
         <div role="region" aria-label="Mallar" tabIndex={0} className="relative -mx-1 overflow-x-auto px-1">
@@ -160,7 +175,12 @@ export function ProductsPage() {
                 return (
                   <tr key={row.product.id} data-product={row.product.id}>
                     <th scope="row" className={`${cell} text-left font-semibold text-(--y-ink)`}>
-                      <span className="block break-words">{row.product.name}</span>
+                      <span className="block break-words">
+                        {row.product.name}
+                        {twinOf(row) > 1 && (
+                          <span title={`Bu adda ${twinOf(row)} mal var: kateqoriyası, vahidi və ya kodu fərqlidir`} className="ml-1.5 inline-block rounded-full bg-(--y-band) px-1.5 py-0.5 align-middle text-[10.5px] font-bold text-(--y-ink-2)">eyni ad: {twinOf(row)}</span>
+                        )}
+                      </span>
                       <span className="mt-0.5 block text-[11px] font-normal leading-snug text-(--y-muted)">{row.path}</span>
                       <PriceYears years={history.get(row.product.id)} />
                     </th>

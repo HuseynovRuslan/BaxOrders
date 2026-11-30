@@ -93,4 +93,13 @@ describe('«Mallar» over the years', () => {
       '20266,00 ₼ / ədəd2 ədəd12 ₼',
     ])
   })
+
+  it('puts the products that share a name side by side, to be checked', async () => {
+    const table = await open()
+    expect(within(row(table, 'p1')).getByText('eyni ad: 2')).toBeInTheDocument()
+    await choose('Göstər', /^Eyni adlı mallar/)
+    expect(names(table)).toEqual(['Bez', 'Bez'])
+    expect(screen.getByRole('combobox', { name: 'Sırala' })).toBeDisabled()
+    expect(screen.getByText(/kateqoriyası, vahidi və ya kodu fərqlidir/, { selector: 'p' })).toBeInTheDocument()
+  })
 })
