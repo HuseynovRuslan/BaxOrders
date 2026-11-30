@@ -1,6 +1,6 @@
 import { useLocation, useSearchParams } from 'react-router'
 import {
-  approvalOf, figure, hasData, kindOptions, linesFor, outsideRequestsIn, quantityOf, resolvePeriod,
+  approvalOf, figure, hasData, kindOptions, linesFor, noComparison, outsideRequestsIn, quantityOf, resolvePeriod,
   type Basis, type Kind, type MonthTile, type Period, type QuantityFigure,
 } from '../data/analysis'
 import { categories, DATA_UPDATED_AT, linesById, monthsWithData, products, sites, TODAY, YEAR, type Line } from '../data/model'
@@ -22,6 +22,7 @@ export const kindOrder: readonly Kind[] = ['monthly', 'outside', 'all']
 /** «… görə»: what a month's change is measured against, under each comparison choice. */
 export const basisReference: Record<Basis, string> = {
   previous: 'əvvəlki aya görə',
+  yoy: 'ötən ilin eyni ayına görə',
   avg3: 'əvvəlki 3 ayın ortalamasına görə',
   avg6: 'əvvəlki 6 ayın ortalamasına görə',
   all: 'bütün əvvəlki ayların ortalamasına görə',
@@ -351,7 +352,7 @@ export type Change =
 export function changeOf(tile: MonthTile): Change {
   const period = tile.period
   if (tile.state === 'data' && !tile.amount) return { kind: 'none', text: 'sifariş yoxdur', detail: 'Bu ay seçilmiş filtrdə sifariş yoxdur.' }
-  if (!period || period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: 'Müqayisə üçün əvvəlki ay yoxdur.' }
+  if (!period || period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: `${period ? noComparison(period) : 'Müqayisə üçün əvvəlki ay yoxdur'}.` }
   if (period.incomplete) {
     return { kind: 'none', text: 'məlumat azdır', detail: `Müqayisə üçün məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.` }
   }
@@ -363,7 +364,7 @@ export function changeOf(tile: MonthTile): Change {
 /** The same rules for a figure of one part of a month. */
 function changeOfFigure(f: ReturnType<typeof figure>, period: Period): Change {
   if (!f.current) return { kind: 'none', text: 'sifariş yoxdur', detail: 'Son ayda seçilmiş filtrdə sifariş yoxdur.' }
-  if (period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: 'Müqayisə üçün əvvəlki ay yoxdur.' }
+  if (period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: `${noComparison(period)}.` }
   if (period.incomplete) {
     return { kind: 'none', text: 'məlumat azdır', detail: `Müqayisə üçün məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.` }
   }

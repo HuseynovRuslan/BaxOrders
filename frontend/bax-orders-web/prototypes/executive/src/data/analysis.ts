@@ -40,10 +40,13 @@ export function readKind(param: string | null): Kind {
   return kindOptions.find((option) => option.param !== '' && option.param === param)?.value ?? 'monthly'
 }
 
-export type Basis = 'previous' | 'avg3' | 'avg6' | 'all'
+export type Basis = 'previous' | 'yoy' | 'avg3' | 'avg6' | 'all'
 
 export const basisOptions: { value: Basis; param: string; label: string }[] = [
   { value: 'previous', param: '', label: 'Əvvəlki ay' },
+  // The same month a year before (owner, 2026-11-26): with several years of figures, the comparison that leaves the
+  // season out.
+  { value: 'yoy', param: 'otenil', label: 'Ötən ilin eyni ayı' },
   { value: 'avg3', param: '3ay', label: 'Əvvəlki 3 ayın ortalaması' },
   { value: 'avg6', param: '6ay', label: 'Əvvəlki 6 ayın ortalaması' },
   { value: 'all', param: 'hamisi', label: 'Bütün əvvəlki ayların ortalaması' },
@@ -68,16 +71,27 @@ export interface Period {
   label: string
 }
 
-/** The months before `month` with a monthly package — into the years before, so January compares with December. */
+/** Why a comparison has no month to stand on, in the words of its own rule. */
+export function noComparison(period: Pick<Period, 'basis'>): string {
+  return period.basis === 'yoy' ? 'Ötən ilin eyni ayı üçün məlumat yoxdur' : 'Müqayisə üçün əvvəlki ay yoxdur'
+}
+
+/**
+ * The months before `month` with a monthly package — into the years before, so January compares with December, and
+ * the same month a year before is `month − 12`.
+ */
 export function resolvePeriod(month: number, basis: Basis): Period {
   const before = comparableMonths.filter((item) => item < month)
-  const wanted = basis === 'previous' ? 1 : basis === 'avg3' ? 3 : basis === 'avg6' ? 6 : null
+  const single = basis === 'previous' || basis === 'yoy'
+  const wanted = single ? 1 : basis === 'avg3' ? 3 : basis === 'avg6' ? 6 : null
   const months = basis === 'previous'
     ? before.filter((item) => item === month - 1)
-    : wanted === null ? before : before.slice(-wanted)
+    : basis === 'yoy'
+      ? before.filter((item) => item === month - 12)
+      : wanted === null ? before : before.slice(-wanted)
 
   const unavailable = months.length === 0
-  const isAverage = basis !== 'previous'
+  const isAverage = !single
   return {
     basis,
     months,
@@ -86,7 +100,7 @@ export function resolvePeriod(month: number, basis: Basis): Period {
     unavailable,
     incomplete: !unavailable && wanted !== null && months.length < wanted,
     label: unavailable
-      ? 'Müqayisə üçün əvvəlki ay yoxdur'
+      ? noComparison({ basis })
       : isAverage
         ? `${monthRange(months, YEAR)} · aylıq ortalama`
         : monthYear(months[0], YEAR),
