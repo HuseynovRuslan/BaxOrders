@@ -147,12 +147,13 @@ describe('the financial links', () => {
     }
     expect(FINANCE_LINKS['LOC-0049']).toMatchObject({ siteId: 'aeroport-yolu', basis: 'same-name' })
     expect(FINANCE_LINKS['LOC-0024']).toMatchObject({ siteId: 'h-e-m', sourceName: 'H.Ə.M', basis: 'business', ref: 'CB-08' })
-    expect(Object.keys(FINANCE_LINKS)).toHaveLength(27)
+    expect(Object.keys(FINANCE_LINKS)).toHaveLength(42)
   })
 
-  it('keeps the answers of the returned matching workbook (2026-11-30): the seven candidates are confirmed, none is left', () => {
+  it('keeps the answers of the returned matching workbook (2026-11-30): 22 more pins, no candidate left', () => {
     const byRef = (ref: string) => Object.entries(FINANCE_LINKS).filter(([, link]) => link.ref === ref).map(([id]) => id).sort()
     expect(byRef('CB-45')).toEqual(['LOC-0022', 'LOC-0030', 'LOC-0036', 'LOC-0039', 'LOC-0041', 'LOC-0042', 'LOC-0043'])
+    expect(byRef('CB-46')).toHaveLength(15)
     expect(Object.keys(FINANCE_LINK_CANDIDATES)).toHaveLength(0)
     // One object per pin: no two records share one.
     const sites = Object.values(FINANCE_LINKS).map((link) => link.siteId)

@@ -65,6 +65,22 @@ export const FINANCE_LINKS: Readonly<Record<string, FinanceLink>> = {
   'LOC-0022': { siteId: 'qala-baza', sourceName: 'Qala baza', basis: 'business', ref: 'CB-45' },
   'LOC-0030': { siteId: 'qafur-memmedov', sourceName: 'Qafur Məmmədov', basis: 'business', ref: 'CB-45' },
   'LOC-0041': { siteId: 'dede-qorqud', sourceName: 'Dədə Qorqud', basis: 'business', ref: 'CB-45' },
+  // CB-46: «Hə» on the objects that the 2022–2026 workbook v4 brought, each beside the record with the same or a close name.
+  'LOC-0009': { siteId: 'fond', sourceName: 'Fond', basis: 'business', ref: 'CB-46' },
+  'LOC-0017': { siteId: 'ulduz-qonaq-evi', sourceName: 'Ulduz qonaq evi', basis: 'business', ref: 'CB-46' },
+  'LOC-0001': { siteId: 'izmir', sourceName: 'İzmir', basis: 'business', ref: 'CB-46' },
+  'LOC-0003': { siteId: 'qubernator', sourceName: 'Qubernator', basis: 'business', ref: 'CB-46' },
+  'LOC-0004': { siteId: 'selale', sourceName: 'Şəlalə', basis: 'business', ref: 'CB-46' },
+  'LOC-0005': { siteId: 'dagustu', sourceName: 'Dağüstü', basis: 'business', ref: 'CB-46' },
+  'LOC-0006': { siteId: 'filarmoniya', sourceName: 'Filarmoniya', basis: 'business', ref: 'CB-46' },
+  'LOC-0007': { siteId: 'ataturk', sourceName: 'Atatürk', basis: 'business', ref: 'CB-46' },
+  'LOC-0011': { siteId: 'niyazi', sourceName: 'Niyazi', basis: 'business', ref: 'CB-46' },
+  'LOC-0012': { siteId: '1-ci-fexri-xiyaban', sourceName: '1-ci Fəxri xiyaban', basis: 'business', ref: 'CB-46' },
+  'LOC-0013': { siteId: '2-ci-fexri-xiyaban', sourceName: '2-ci Fəxri xiyaban', basis: 'business', ref: 'CB-46' },
+  'LOC-0016': { siteId: 'prezident-aparati-heyeti', sourceName: 'Prezident aparatı həyəti', basis: 'business', ref: 'CB-46' },
+  'LOC-0019': { siteId: 'nazirler-kabineti-heyeti', sourceName: 'Nazirlər kabineti həyəti', basis: 'business', ref: 'CB-46' },
+  'LOC-0015': { siteId: 'nazirler-kabinetinin-avto-dayanacagi', sourceName: 'Nazirlər kabinetinin avto dayanacağı', basis: 'business', ref: 'CB-46' },
+  'LOC-0020': { siteId: 'vetendas-qebulu-merkezi', sourceName: 'Vətəndaş Qəbulu Mərkəzi', basis: 'business', ref: 'CB-46' },
 }
 
 /**
