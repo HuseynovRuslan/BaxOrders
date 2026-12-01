@@ -147,7 +147,16 @@ describe('the financial links', () => {
     }
     expect(FINANCE_LINKS['LOC-0049']).toMatchObject({ siteId: 'aeroport-yolu', basis: 'same-name' })
     expect(FINANCE_LINKS['LOC-0024']).toMatchObject({ siteId: 'h-e-m', sourceName: 'H.Ə.M', basis: 'business', ref: 'CB-08' })
-    expect(Object.keys(FINANCE_LINKS)).toHaveLength(20)
+    expect(Object.keys(FINANCE_LINKS)).toHaveLength(27)
+  })
+
+  it('keeps the answers of the returned matching workbook (2026-11-30): the seven candidates are confirmed, none is left', () => {
+    const byRef = (ref: string) => Object.entries(FINANCE_LINKS).filter(([, link]) => link.ref === ref).map(([id]) => id).sort()
+    expect(byRef('CB-45')).toEqual(['LOC-0022', 'LOC-0030', 'LOC-0036', 'LOC-0039', 'LOC-0041', 'LOC-0042', 'LOC-0043'])
+    expect(Object.keys(FINANCE_LINK_CANDIDATES)).toHaveLength(0)
+    // One object per pin: no two records share one.
+    const sites = Object.values(FINANCE_LINKS).map((link) => link.siteId)
+    expect(new Set(sites).size).toBe(sites.length)
   })
 
   it('keeps the owner’s answers of 2026-11-24 and 2026-11-30: one Bibiheybət object per pin, «MQU Universiteti» under its full name', () => {

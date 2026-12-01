@@ -57,11 +57,20 @@ export const FINANCE_LINKS: Readonly<Record<string, FinanceLink>> = {
   'LOC-0048': { siteId: 'idea', sourceName: 'İDEA', basis: 'same-name', ref: 'CB-38' },
   // A separate object from «Bibiheybət» (CB-43). The merged 2022–2026 workbook has it, the current figures do not.
   'LOC-0018': { siteId: 'bibiheybet-mescidi', sourceName: 'Bibiheybət məscidi', basis: 'same-name', ref: 'CB-43' },
+  // The answers in the returned matching workbook (2026-11-30). CB-45: «Hə» on the seven candidates kept below until then.
+  'LOC-0039': { siteId: 'nerimanov-heykeli', sourceName: 'Nərimanov Heykəli', basis: 'business', ref: 'CB-45' },
+  'LOC-0042': { siteId: 'milli-konservatoriya-qarsisi', sourceName: 'Milli Konservatoriya qarşısı', basis: 'business', ref: 'CB-45' },
+  'LOC-0036': { siteId: 'axundov', sourceName: 'Axundov', basis: 'business', ref: 'CB-45' },
+  'LOC-0043': { siteId: 'space-tv-qarsisi', sourceName: 'Space Tv qarşısı', basis: 'business', ref: 'CB-45' },
+  'LOC-0022': { siteId: 'qala-baza', sourceName: 'Qala baza', basis: 'business', ref: 'CB-45' },
+  'LOC-0030': { siteId: 'qafur-memmedov', sourceName: 'Qafur Məmmədov', basis: 'business', ref: 'CB-45' },
+  'LOC-0041': { siteId: 'dede-qorqud', sourceName: 'Dədə Qorqud', basis: 'business', ref: 'CB-45' },
 }
 
 /**
  * Pairs that look alike but are NOT confirmed — kept apart until the owner answers. They show no money; the panel names
  * the candidate so the owner can confirm or reject it. Several pins on one candidate would need the owner to say which.
+ * Empty since 2026-11-30: the seven that were here were confirmed (CB-45) and moved to `FINANCE_LINKS`.
  */
 export interface FinanceLinkCandidate {
   siteId: string
@@ -70,12 +79,4 @@ export interface FinanceLinkCandidate {
   question: string
 }
 
-export const FINANCE_LINK_CANDIDATES: Readonly<Record<string, FinanceLinkCandidate>> = {
-  'LOC-0039': { siteId: 'nerimanov-heykeli', sourceName: 'Nərimanov Heykəli', question: 'CB-03 adı «Nərimanov heykəli» təsdiqləyir; lokasiya «Nərimanov heykəli parkı» adlanır — eyni obyektdirmi?' },
-  'LOC-0042': { siteId: 'milli-konservatoriya-qarsisi', sourceName: 'Milli Konservatoriya qarşısı', question: 'CB-04 adı «Milli Konservatoriya qarşısı» təsdiqləyir; lokasiya «Konservatoriya parkı» adlanır — eyni obyektdirmi?' },
-  'LOC-0030': { siteId: 'qafur-memmedov', sourceName: 'Qafur Məmmədov', question: 'DB-04 ilk Excel-də «Qafur Məmmədov parkı»nı «Qafur Məmmədov» ilə bir obyekt saymışdı, amma düzəldilmiş Excel-də uzun ad yoxdur (nəticə C, yalnız tarixi) və CB-38 adı «Qafur Məmmədov» kimi saxlayır — lokasiya «Qafur Məmmədov parkı» eyni obyektdirmi?' },
-  'LOC-0036': { siteId: 'axundov', sourceName: 'Axundov', question: 'Excel-də «Axundov» (CB-38), lokasiyada «Axundov bağı» — eyni obyektdirmi?' },
-  'LOC-0041': { siteId: 'dede-qorqud', sourceName: 'Dədə Qorqud', question: 'Excel-də «Dədə Qorqud», lokasiyada «Dədə Qorqud parkı» — eyni obyektdirmi?' },
-  'LOC-0043': { siteId: 'space-tv-qarsisi', sourceName: 'Space Tv qarşısı', question: 'Excel-də «Space Tv qarşısı» (CB-38), lokasiyada «Space park» — eyni obyektdirmi?' },
-  'LOC-0022': { siteId: 'qala-baza', sourceName: 'Qala baza', question: 'Excel-də «Qala baza» (CB-39: həm obyekt, həm təchizatçı), lokasiyada «Qala anbarı» — eyni yerdirmi?' },
-}
+export const FINANCE_LINK_CANDIDATES: Readonly<Record<string, FinanceLinkCandidate>> = {}
