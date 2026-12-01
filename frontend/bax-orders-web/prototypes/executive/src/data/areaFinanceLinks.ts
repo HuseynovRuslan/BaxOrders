@@ -85,6 +85,8 @@ export const FINANCE_LINKS: Readonly<Record<string, FinanceLink>> = {
   'LOC-0008': { siteId: 'azersu', sourceName: 'Azərsu', basis: 'business', ref: 'CB-47' },
   'LOC-0027': { siteId: 'expo', sourceName: 'EXPO', basis: 'business', ref: 'CB-47' },
   'LOC-0044': { siteId: 'hokumet-evi-ve-etrafi-parklar', sourceName: 'Hökümət evi və ətrafı parklar', basis: 'business', ref: 'CB-47' },
+  // The answer named the museum itself (CB-47); the workbook's v6 brought the object under the record's very name.
+  'LOC-0010': { siteId: 'muasir-incesenet-muzeyi', sourceName: 'Müasir İncəsənət Muzeyi', basis: 'same-name', ref: 'CB-47' },
 }
 
 /**

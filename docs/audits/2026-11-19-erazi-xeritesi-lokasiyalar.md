@@ -200,3 +200,6 @@ soruşuldu; fayl cavablarla qayıtdı. Cavablar `docs/business-decisions.md`-də
   - bağlantılar 20-dən 45-ə qalxır, namizəd yoxdur;
   - xəritədə məbləğsiz nöqtə 27-dən 2-yə enir;
   - hər nöqtənin öz obyekti var: iki nöqtə bir obyekti bölüşmür.
+- **v6 Excel (1 dekabr 2026):** «Müasir İncəsənət Muzeyi» obyekti əlavə olunub (2023-cü ilin mayından). LOC-0010 eyni adla
+  bağlandı: 46 bağlantı, məbləğsiz yalnız LOC-0045 APİ parkı qalır. «Təmir Tikinti» Excel-də «Təmir Tikinti (Bitkilərə
+  qulluq)» adlanır; onun nöqtəsi yoxdur.
