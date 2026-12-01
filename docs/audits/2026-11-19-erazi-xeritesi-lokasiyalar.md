@@ -181,3 +181,22 @@ CB-41 … CB-43 və NM-18 kimi yazılıb.
   - Ona görə LOC-0002 və LOC-0018-in panelində «…cari sifariş məlumatında yoxdur» yazılır, xəritənin icmalı da bunu qeyd edir. Məbləğ göstərilmir.
   - Birləşdirilmiş Excel yüklənəndə bu öz-özünə düzəlir. Sahib Excel-də «MDU»-nu artıq «Moskva Dövlət Universiteti» ilə əvəz edib (v12, 24 noyabr).
   - LOC-0031 dərhal işləyir, çünki «Bibiheybət» cari məlumatda var.
+
+## 7. Uyğunlaşdırma faylının cavabları (30 noyabr 2026)
+
+v4 Excel yüklənəndən sonra 27 nöqtədə məbləğ yox idi. Onlar `Xerite_uygunlasdirma_2026-11-30.xlsx` faylı ilə
+soruşuldu; fayl cavablarla qayıtdı. Cavablar `docs/business-decisions.md`-də CB-45 … CB-47 kimi yazılıb.
+
+- **CB-45:** 7 namizədin hamısına «Hə». `FINANCE_LINK_CANDIDATES` boşdur.
+- **CB-46:** v4-ün gətirdiyi 15 obyekt, adı eyni və ya yaxın olan nöqtənin yanında: hamısına «Hə».
+- **CB-47:** adı fərqli olan 3 cavab: LOC-0008 Yasamal parkı → Azərsu, LOC-0027 Bayıl — Su İdmanı Federasiyası → EXPO,
+  LOC-0044 Fikrət Əmirov → Hökümət evi və ətrafı parklar.
+- **Açıq qalır (2):**
+  - LOC-0010 Müasir İncəsənət Muzeyi: cavabda muzeyin öz adı yazılıb, Excel-də belə obyekt yoxdur;
+  - LOC-0045 APİ parkı: cavab yoxdur.
+- **Nöqtəsi olmayan obyektlər:** 16 obyekt qalır. Faylın 2-ci vərəqində yalnız rəhbərlərin adları yazılıb, cavab və
+  koordinat yoxdur. Nöqtə yalnız lokasiya faylının yeni ixracı ilə əlavə olunur.
+- **Yeni saylar:**
+  - bağlantılar 20-dən 45-ə qalxır, namizəd yoxdur;
+  - xəritədə məbləğsiz nöqtə 27-dən 2-yə enir;
+  - hər nöqtənin öz obyekti var: iki nöqtə bir obyekti bölüşmür.

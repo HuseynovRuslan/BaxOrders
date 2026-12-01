@@ -81,6 +81,10 @@ export const FINANCE_LINKS: Readonly<Record<string, FinanceLink>> = {
   'LOC-0019': { siteId: 'nazirler-kabineti-heyeti', sourceName: 'Nazirlər kabineti həyəti', basis: 'business', ref: 'CB-46' },
   'LOC-0015': { siteId: 'nazirler-kabinetinin-avto-dayanacagi', sourceName: 'Nazirlər kabinetinin avto dayanacağı', basis: 'business', ref: 'CB-46' },
   'LOC-0020': { siteId: 'vetendas-qebulu-merkezi', sourceName: 'Vətəndaş Qəbulu Mərkəzi', basis: 'business', ref: 'CB-46' },
+  // CB-47: the object each of these records' money is written under, named in the answer although the names differ.
+  'LOC-0008': { siteId: 'azersu', sourceName: 'Azərsu', basis: 'business', ref: 'CB-47' },
+  'LOC-0027': { siteId: 'expo', sourceName: 'EXPO', basis: 'business', ref: 'CB-47' },
+  'LOC-0044': { siteId: 'hokumet-evi-ve-etrafi-parklar', sourceName: 'Hökümət evi və ətrafı parklar', basis: 'business', ref: 'CB-47' },
 }
 
 /**

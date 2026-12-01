@@ -147,14 +147,20 @@ describe('the financial links', () => {
     }
     expect(FINANCE_LINKS['LOC-0049']).toMatchObject({ siteId: 'aeroport-yolu', basis: 'same-name' })
     expect(FINANCE_LINKS['LOC-0024']).toMatchObject({ siteId: 'h-e-m', sourceName: 'H.Ə.M', basis: 'business', ref: 'CB-08' })
-    expect(Object.keys(FINANCE_LINKS)).toHaveLength(42)
+    expect(Object.keys(FINANCE_LINKS)).toHaveLength(45)
   })
 
-  it('keeps the answers of the returned matching workbook (2026-11-30): 22 more pins, no candidate left', () => {
+  it('keeps the answers of the returned matching workbook (2026-11-30): 25 more pins, no candidate left, two still open', () => {
     const byRef = (ref: string) => Object.entries(FINANCE_LINKS).filter(([, link]) => link.ref === ref).map(([id]) => id).sort()
     expect(byRef('CB-45')).toEqual(['LOC-0022', 'LOC-0030', 'LOC-0036', 'LOC-0039', 'LOC-0041', 'LOC-0042', 'LOC-0043'])
     expect(byRef('CB-46')).toHaveLength(15)
+    expect(byRef('CB-47')).toEqual(['LOC-0008', 'LOC-0027', 'LOC-0044'])
+    expect(FINANCE_LINKS['LOC-0008']).toMatchObject({ siteId: 'azersu', sourceName: 'Azərsu' })
+    expect(FINANCE_LINKS['LOC-0044']).toMatchObject({ siteId: 'hokumet-evi-ve-etrafi-parklar', sourceName: 'Hökümət evi və ətrafı parklar' })
     expect(Object.keys(FINANCE_LINK_CANDIDATES)).toHaveLength(0)
+    // No answer that names an object of the workbook: «Müasir İncəsənət Muzeyi» and «APİ parkı» still show no money.
+    expect(FINANCE_LINKS['LOC-0010']).toBeUndefined()
+    expect(FINANCE_LINKS['LOC-0045']).toBeUndefined()
     // One object per pin: no two records share one.
     const sites = Object.values(FINANCE_LINKS).map((link) => link.siteId)
     expect(new Set(sites).size).toBe(sites.length)
