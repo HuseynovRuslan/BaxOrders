@@ -203,3 +203,23 @@ soruşuldu; fayl cavablarla qayıtdı. Cavablar `docs/business-decisions.md`-də
 - **v6 Excel (1 dekabr 2026):** «Müasir İncəsənət Muzeyi» obyekti əlavə olunub (2023-cü ilin mayından). LOC-0010 eyni adla
   bağlandı: 46 bağlantı, məbləğsiz yalnız LOC-0045 APİ parkı qalır. «Təmir Tikinti» Excel-də «Təmir Tikinti (Bitkilərə
   qulluq)» adlanır; onun nöqtəsi yoxdur.
+
+## 8. Təsdiqlənən koordinatlar (2 dekabr 2026)
+
+Mənbənin yoxlanılmasını istədiyi və xəritədə göstərilən 6 nöqtənin hamısını sahib yerində təsdiqlədi:
+
+| Lokasiya | Ad | Mənbədəki status | Koordinat |
+| --- | --- | --- | --- |
+| LOC-0009 | FOND | NEEDS_REVIEW | 40.36247634887695, 49.83240127563477 |
+| LOC-0018 | Bibiheybət məscidi | NEEDS_REVIEW | 40.3085823059082, 49.82028198242188 |
+| LOC-0020 | Vətəndaş Qəbulu Mərkəzi | POSSIBLE_DUPLICATE (DUP-01) | 40.413206, 49.8546377 |
+| LOC-0026 | Bakı Konqres Mərkəzi | POSSIBLE_DUPLICATE (DUP-02, ikinci qeyd yoxdur) | 40.39465713500977, 49.86241149902344 |
+| LOC-0031 | Bibiheybət qəsəbəsi | NEEDS_REVIEW | 40.30652618408203, 49.82207107543945 |
+| LOC-0047 | ADNSU | NEEDS_REVIEW | 40.37854807, 49.8485931 |
+
+- **Harada yazılıb:** `prototypes/executive/src/data/locationConfirmations.ts`, hər nöqtəyə bir sətir. Sətri silsəniz, «!» geri qayıdır.
+- **Nə dəyişir:** «!» və status yazısı nöqtədə, siyahıda və panelin başında göstərilmir; «Yoxlanılmalı» sayı 6-dan 0-a enir;
+  yoxlanılası nöqtə olmayanda «Koordinat yoxlanılmalı» izahı xəritənin altında göstərilmir. «Qeyd və mənbə» hissəsində
+  mənbənin statusu və sahibin təsdiqi yanaşı qalır.
+- **Nə dəyişmir:** `areaLocations.json` (statuslar, koordinatlar, LOC-0014 qeydi) və maliyyə bağlantıları.
+- **Sətir yalnız** koordinat eyni qaldıqca və qrupun başqa qeydi xəritədə göstərilmədikcə tətbiq olunur.

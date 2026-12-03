@@ -170,7 +170,10 @@ describe('the areas map', () => {
     const area = await waitFor(panel)
     expect(within(area).getByText('Bir maliyyə obyekti, bir neçə nöqtə')).toBeInTheDocument()
     expect(within(area).getByText(/Bibiheybət qəsəbəsi/)).toBeInTheDocument()
-    expect(within(area).getAllByText('Koordinat yoxlanılmalıdır').length).toBeGreaterThan(0)
+    // The source still asks for a check; the owner confirmed the point.
+    expect(within(area).queryByText('Koordinat yoxlanılmalıdır')).not.toBeInTheDocument()
+    expect(within(area).getByText('Koordinat yoxlanılmalıdır (mənbədə)')).toBeInTheDocument()
+    expect(within(area).getByText('sahib təsdiqləyib, 2 dekabr 2026')).toBeInTheDocument()
   })
 
   it('opens a month’s orders from the chart, tells a zero from a missing month, and goes back to the summary', async () => {

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import type { Kind } from '../../data/analysis'
 import { mapLinkOf, type AreaLocation } from '../../data/areaLocations'
+import { confirmationOf, needsReview } from '../../data/locationConfirmations'
 import type { HiddenLocation } from '../../data/locationVisibility'
 import { money, monthName, percent, quantity, signedMoney } from '../../lib/format'
 import { kindNames } from '../../lib/year'
@@ -161,7 +162,7 @@ function Header({ location, finance, heading, onClose }: { location: AreaLocatio
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="tnum rounded-md border border-(--x-line-2) px-2 py-0.5 font-mono text-[12.5px] font-semibold text-(--x-ink-2)" title="Lokasiya qeydinin ID-si (Excel, «Areas»)">{location.id}</span>
-        {location.status !== 'VERIFIED' && (
+        {needsReview(location) && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-(--x-ink-2) px-2.5 py-0.5 text-[12.5px] font-semibold text-(--x-ink)">
             <TriangleAlert aria-hidden="true" className="size-3.5" />{statusWords[location.status]}{location.duplicateGroup ? ` · ${location.duplicateGroup}` : ''}
           </span>
@@ -605,8 +606,10 @@ function longDate(iso: string): string {
 /** The location record as the source has it: its status, its review notes, its duplicate group and its link. */
 function Record({ area, related, onSelect }: { area: MapArea; related: Related; onSelect: (id: string) => void }) {
   const { location, finance } = area
+  const review = needsReview(location)
+  const confirmed = confirmationOf(location)
   return (
-    <details className="group rounded-xl border border-(--x-line) px-3.5 py-2.5 text-[13.5px]" open={location.status !== 'VERIFIED' || undefined}>
+    <details className="group rounded-xl border border-(--x-line) px-3.5 py-2.5 text-[13.5px]" open={review || undefined}>
       <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 font-semibold">
         Qeyd və mənbə
         <ChevronRight aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
@@ -614,7 +617,8 @@ function Record({ area, related, onSelect }: { area: MapArea; related: Related; 
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5">
         <dt className="text-(--x-ink-2)">Qeyd ID</dt><dd className="font-mono">{location.id}</dd>
         <dt className="text-(--x-ink-2)">Status</dt>
-        <dd className="flex items-center gap-1.5">{location.status !== 'VERIFIED' && <TriangleAlert aria-hidden="true" className="size-3.5" />}{statusWords[location.status]}</dd>
+        <dd className="flex items-center gap-1.5">{review && <TriangleAlert aria-hidden="true" className="size-3.5" />}{statusWords[location.status]}{confirmed && ' (mənbədə)'}</dd>
+        {confirmed && <><dt className="text-(--x-ink-2)">Koordinat</dt><dd>sahib təsdiqləyib, {longDate(confirmed.decided)}</dd></>}
         {location.confidence && <><dt className="text-(--x-ink-2)">Etibarlılıq</dt><dd>{confidenceWords[location.confidence]}</dd></>}
         {location.reviewIssues.length > 0 && <><dt className="text-(--x-ink-2)">Yoxlama qeydləri</dt><dd className="font-mono">{location.reviewIssues.join(', ')}</dd></>}
         {location.duplicateGroup && (
@@ -646,7 +650,7 @@ function Record({ area, related, onSelect }: { area: MapArea; related: Related; 
             : 'uyğunlaşdırılmayıb'}
         </dd>
       </dl>
-      {location.status !== 'VERIFIED' && (
+      {review && (
         <p className="mt-2 text-xs text-(--x-muted)">Nöqtə mənbədəki koordinatda göstərilir, amma mənbə onun yoxlanılmasını istəyir: dəqiqliyi təsdiqlənməyib.</p>
       )}
     </details>
