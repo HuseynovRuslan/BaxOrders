@@ -156,10 +156,10 @@ describe('the financial links', () => {
     }
     expect(FINANCE_LINKS['LOC-0049']).toMatchObject({ siteId: 'aeroport-yolu', basis: 'same-name' })
     expect(FINANCE_LINKS['LOC-0024']).toMatchObject({ siteId: 'h-e-m', sourceName: 'H.Ə.M', basis: 'business', ref: 'CB-08' })
-    expect(Object.keys(FINANCE_LINKS)).toHaveLength(46)
+    expect(Object.keys(FINANCE_LINKS)).toHaveLength(47)
   })
 
-  it('keeps the answers of the returned matching workbook (2026-11-30): 26 more pins, no candidate left, one still open', () => {
+  it('keeps the answers of the returned matching workbook (2026-11-30): 26 more pins, no candidate left', () => {
     const byRef = (ref: string) => Object.entries(FINANCE_LINKS).filter(([, link]) => link.ref === ref).map(([id]) => id).sort()
     expect(byRef('CB-45')).toEqual(['LOC-0022', 'LOC-0030', 'LOC-0036', 'LOC-0039', 'LOC-0041', 'LOC-0042', 'LOC-0043'])
     expect(byRef('CB-46')).toHaveLength(15)
@@ -169,11 +169,13 @@ describe('the financial links', () => {
     // The workbook's v6 brought «Müasir İncəsənət Muzeyi» under the record's very name.
     expect(FINANCE_LINKS['LOC-0010']).toMatchObject({ siteId: 'muasir-incesenet-muzeyi', basis: 'same-name' })
     expect(Object.keys(FINANCE_LINK_CANDIDATES)).toHaveLength(0)
-    // No answer for «APİ parkı»: it still shows no money.
-    expect(FINANCE_LINKS['LOC-0045']).toBeUndefined()
-    // One object per pin: no two records share one.
-    const sites = Object.values(FINANCE_LINKS).map((link) => link.siteId)
-    expect(new Set(sites).size).toBe(sites.length)
+  })
+
+  it('puts «Fikrət Əmirov» and «APİ parkı» on the one object their orders are written under (CB-48), and no other two pins on one', () => {
+    expect(FINANCE_LINKS['LOC-0045']).toMatchObject({ siteId: 'hokumet-evi-ve-etrafi-parklar', basis: 'business', ref: 'CB-48' })
+    const pins = new Map<string, string[]>()
+    for (const [id, link] of Object.entries(FINANCE_LINKS)) pins.set(link.siteId, [...(pins.get(link.siteId) ?? []), id])
+    expect([...pins].filter(([, shared]) => shared.length > 1)).toEqual([['hokumet-evi-ve-etrafi-parklar', ['LOC-0044', 'LOC-0045']]])
   })
 
   it('keeps the owner’s answers of 2026-11-24 and 2026-11-30: one Bibiheybət object per pin, «MQU Universiteti» under its full name', () => {

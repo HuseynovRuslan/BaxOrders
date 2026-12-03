@@ -195,7 +195,7 @@ soruşuldu; fayl cavablarla qayıtdı. Cavablar `docs/business-decisions.md`-də
   LOC-0044 Fikrət Əmirov → Hökümət evi və ətrafı parklar.
 - **Açıq qalır (2):**
   - LOC-0010 Müasir İncəsənət Muzeyi: cavabda muzeyin öz adı yazılıb, Excel-də belə obyekt yoxdur;
-  - LOC-0045 APİ parkı: cavab yoxdur.
+  - LOC-0045 APİ parkı: cavab yoxdur (2 dekabrda cavablandı, bölmə 9).
 - **Nöqtəsi olmayan obyektlər:** 16 obyekt qalır. Faylın 2-ci vərəqində yalnız rəhbərlərin adları yazılıb, cavab və
   koordinat yoxdur. Nöqtə yalnız lokasiya faylının yeni ixracı ilə əlavə olunur.
 - **Yeni saylar:**
@@ -225,3 +225,10 @@ Mənbənin yoxlanılmasını istədiyi və xəritədə göstərilən 6 nöqtəni
   mənbənin statusu və sahibin təsdiqi yanaşı qalır.
 - **Nə dəyişmir:** `areaLocations.json` (statuslar, koordinatlar, LOC-0014 qeydi) və maliyyə bağlantıları.
 - **Sətir yalnız** koordinat eyni qaldıqca və qrupun başqa qeydi xəritədə göstərilmədikcə tətbiq olunur.
+
+## 9. «Hökümət evi və ətrafı parklar» (2 dekabr 2026)
+
+- Sahibin cavabı (CB-48): LOC-0044 Fikrət Əmirov və LOC-0045 APİ parkı — hər ikisi «Hökümət evi və ətrafı parklar»dır. Anbarları
+  birdir, anbar meneceri sifarişi bu adla yazır.
+- **Yeni saylar:** 47 bağlantı, məbləğsiz nöqtə qalmır. Bölmə 7-dəki «iki nöqtə bir obyekti bölüşmür» artıq bu cütə aid deyil.
+- Obyektin məbləği hər iki nöqtədə tam göstərilir, aralarında bölünmür və cəmlərdə bir dəfə sayılır. Panel bunu yazır.
