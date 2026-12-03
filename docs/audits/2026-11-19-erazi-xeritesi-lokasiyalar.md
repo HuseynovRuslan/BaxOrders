@@ -115,8 +115,10 @@ Onların məbləği xəritə səhifəsinin icmalında «Xəritəyə bağlanmayan
   nöqtə istədi** (`docs/BaxOrders_Map_UI_Fixes_2026_11_19.txt`, Fix 2). Bax: bölmə 5.
 - **DUP-02**: yalnız LOC-0026-da var; bu ixracda qrupun ikinci qeydi yoxdur. Qrupun hələ lazım olub-olmadığını sahib
   deyə bilər.
-- **Rəhbər adının yazılışı**: LOC-0008-də «Rəhman Quliyev», digər 19 qeyddə «Quliyev Rəhman». Eyni şəxsdirsə,
-  mənbədə düzəldilməlidir; indi «Ərazi rəhbəri» filtrində iki ayrı ad kimi görünür (proqram adları birləşdirmir).
+- **Rəhbər adının yazılışı**: LOC-0008-də «Rəhman Quliyev», digər 19 qeyddə «Quliyev Rəhman». **Sahib 2 dekabr 2026-da
+  bunun eyni şəxs olduğunu təsdiqlədi.** Xəritədə və «Ərazi rəhbəri» filtrində «Quliyev Rəhman» göstərilir
+  (`areaLocations.ts`, `MANAGER_SPELLINGS`, bir sətir); `areaLocations.json` dəyişmir. Mənbədə də düzəldilsə, sətir artıq
+  lazım olmayacaq. «Pur-Rza Rəhman» başqa addır, ona toxunulmur.
 - **Yaxın nöqtələr**: LOC-0011 Niyazi parkı və LOC-0016 Prezident Aparatı ~28 m; LOC-0004 və LOC-0019 ~89 m.
   Uzaq miqyasda bir dairədə toplanırlar; dairəyə klik yaxınlaşdırır, yaxınlaşdırmaq mümkün olmayanda (və ya sağ
   klikdə) qeydləri seçmək üçün siyahı açır.

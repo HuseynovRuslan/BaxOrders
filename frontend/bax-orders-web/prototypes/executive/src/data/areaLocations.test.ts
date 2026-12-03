@@ -71,6 +71,15 @@ describe('the checked-in locations', () => {
     expect(AREA_LOCATIONS.find((location) => location.id === 'LOC-0046')!.managers).toEqual(['İbrahimov Xəyal', 'Babayev Əbülfəz'])
   })
 
+  it('shows the manager the source spells in two ways under one name, and changes no other name', () => {
+    expect(records.find((record) => record.record_id === 'LOC-0008')!.area_manager).toBe('Rəhman Quliyev')
+    expect(AREA_LOCATIONS.find((location) => location.id === 'LOC-0008')).toMatchObject({ manager: 'Quliyev Rəhman', managers: ['Quliyev Rəhman'] })
+    for (const [index, location] of AREA_LOCATIONS.entries()) {
+      if (location.id !== 'LOC-0008') expect(location.manager).toBe(records[index].area_manager)
+    }
+    expect(AREA_LOCATIONS.filter((location) => location.managers.includes('Quliyev Rəhman'))).toHaveLength(20)
+  })
+
   it('opens every record on its own https map link', () => {
     for (const location of AREA_LOCATIONS) {
       expect(location.mapUrl).not.toBeNull()

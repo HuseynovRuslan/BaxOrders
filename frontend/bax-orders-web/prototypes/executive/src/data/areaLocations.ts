@@ -13,7 +13,8 @@ import source from './areaLocations.json'
  * matched by a similar name or by distance.
  *
  * Only the area manager («Ərazi rəhbəri») is shown about people. The export carries no other person, and the import
- * drops any other column.
+ * drops any other column. A manager the source spells in two ways is shown under one name only where the owner has said it
+ * is one person (`MANAGER_SPELLINGS`).
  */
 
 export type ExtractionStatus = 'VERIFIED' | 'NEEDS_REVIEW' | 'POSSIBLE_DUPLICATE'
@@ -27,7 +28,7 @@ export interface AreaLocation {
   lng: number
   /** The record's own map link, when it is a safe https map address; otherwise null (the coordinates still open one). */
   mapUrl: string | null
-  /** «Ərazi rəhbəri» as the source writes it, or null when the source has none. */
+  /** «Ərazi rəhbəri» as the source writes it (but for `MANAGER_SPELLINGS`), or null when the source has none. */
   manager: string | null
   /** The same, one person each: the source lists several with «;». */
   managers: string[]
@@ -81,6 +82,12 @@ export function mapLinkOf(location: Pick<AreaLocation, 'mapUrl' | 'lat' | 'lng'>
 
 const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null)
 const list = (value: unknown): string[] => (text(value)?.split(';').map((part) => part.trim()).filter(Boolean) ?? [])
+/** The source's other spelling of a manager → the one shown. Owner, 2026-12-02: LOC-0008's «Rəhman Quliyev» is the «Quliyev Rəhman» of the other records. */
+const MANAGER_SPELLINGS: Readonly<Record<string, string>> = { 'Rəhman Quliyev': 'Quliyev Rəhman' }
+
+/** The name a manager is shown and filtered under. */
+export const managerName = (name: string): string => MANAGER_SPELLINGS[name] ?? name
+
 const statuses = new Set<ExtractionStatus>(['VERIFIED', 'NEEDS_REVIEW', 'POSSIBLE_DUPLICATE'])
 const confidences = new Set<Confidence>(['HIGH', 'MEDIUM', 'LOW'])
 
@@ -118,8 +125,8 @@ export function readLocations(data: unknown): { locations: AreaLocation[]; rejec
       lat: raw.latitude as number,
       lng: raw.longitude as number,
       mapUrl: safeMapUrl(raw.map_url),
-      manager: text(raw.area_manager),
-      managers: list(raw.area_manager),
+      manager: list(raw.area_manager).map(managerName).join('; ') || null,
+      managers: list(raw.area_manager).map(managerName),
       // An unknown status is not taken for a verified one.
       status: statuses.has(status) ? status : 'NEEDS_REVIEW',
       confidence: confidences.has(raw.confidence as Confidence) ? raw.confidence as Confidence : null,
