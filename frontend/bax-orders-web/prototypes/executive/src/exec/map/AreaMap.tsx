@@ -28,7 +28,7 @@ export interface MapPoint {
   lng: number
   /** Linked to its figures and ordering in the period, linked but quiet, or with no confirmed figures. */
   tone: 'active' | 'quiet' | 'unlinked'
-  /** The source asks for its coordinates to be checked (NEEDS_REVIEW, POSSIBLE_DUPLICATE). */
+  /** The source asks for its coordinates to be checked (NEEDS_REVIEW, POSSIBLE_DUPLICATE) and the owner has not confirmed them. */
   review: boolean
   /** The source's review status in words, when it is not «verified». */
   note: string | null

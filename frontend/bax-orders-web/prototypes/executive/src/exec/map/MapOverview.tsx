@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { ChevronRight, Link2, Link2Off, MapPin, MousePointerClick, TriangleAlert } from 'lucide-react'
 import type { Kind } from '../../data/analysis'
+import { needsReview } from '../../data/locationConfirmations'
 import { money, percent } from '../../lib/format'
 import { kindNames } from '../../lib/year'
 import { overviewLinks } from '../../overview/links'
@@ -29,7 +30,7 @@ export function MapOverview({ rows, coverage, links, span, kind, mode, manager, 
   onSelect: (id: string) => void
 }) {
   const linked = rows.filter((row) => row.area.finance.state === 'linked')
-  const review = rows.filter((row) => row.area.location.status !== 'VERIFIED')
+  const review = rows.filter((row) => needsReview(row.area.location))
   // One row per object: two pins on one bill are one line here.
   const seen = new Set<string>()
   const top = linked

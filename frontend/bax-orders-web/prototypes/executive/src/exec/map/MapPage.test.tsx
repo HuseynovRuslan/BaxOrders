@@ -288,8 +288,9 @@ describe('the areas map', () => {
     const overview = (await screen.findByRole('heading', { level: 2, name: 'Ərazi analitikası' })).closest('section')!
     expect(within(overview).getByText('Təhlili görmək üçün xəritədən ərazi seçin — və ya siyahıdan.')).toBeInTheDocument()
     const counts = within(overview).getAllByRole('definition').slice(0, 3).map((item) => item.textContent)
-    // 47 places (48 records, LOC-0014 shown as LOC-0020), 4 linked (the test's links), 6 the source asks to check.
-    expect(counts).toEqual(['47', '4', '6'])
+    // 47 places (48 records, LOC-0014 shown as LOC-0020), 4 linked (the test's links), none to check (the owner confirmed the source's 6).
+    expect(counts).toEqual(['47', '4', '0'])
+    expect(screen.queryByText('Koordinat yoxlanılmalı')).not.toBeInTheDocument()
     expect(within(overview).getByText('Mənbədə 48 qeyd; 1 təkrar qeyd ayrıca göstərilmir (LOC-0014 → LOC-0020).')).toBeInTheDocument()
   })
 })

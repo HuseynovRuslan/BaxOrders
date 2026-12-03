@@ -5,7 +5,8 @@ import {
 } from 'lucide-react'
 import { kindOptions, readKind } from '../../data/analysis'
 import { AREA_LOCATIONS, LOCATION_SOURCE, REJECTED_LOCATIONS } from '../../data/areaLocations'
-import { HIDDEN_LOCATIONS, hiddenBehind, shownIdOf, VISIBILITY_PROBLEMS } from '../../data/locationVisibility'
+import { needsReview } from '../../data/locationConfirmations'
+import { HIDDEN_LOCATIONS, hiddenBehind, shownIdOf, VISIBILITY_PROBLEMS, VISIBLE_LOCATIONS } from '../../data/locationVisibility'
 import { monthsWithDataIn } from '../../data/model'
 import { money } from '../../lib/format'
 import { kindParam } from '../../overview/links'
@@ -109,8 +110,8 @@ export function MapPage() {
       lat: row.area.location.lat,
       lng: row.area.location.lng,
       tone: row.area.finance.state !== 'linked' ? 'unlinked' : row.amount ? 'active' : 'quiet',
-      review: row.area.location.status !== 'VERIFIED',
-      note: row.area.location.status !== 'VERIFIED' ? statusWords[row.area.location.status] : null,
+      review: needsReview(row.area.location),
+      note: needsReview(row.area.location) ? statusWords[row.area.location.status] : null,
       detail: pinDetail(row, rangeLabel(span)),
       weight: row.amount ?? 0,
     }))
@@ -392,7 +393,7 @@ function Legend() {
       <span className="flex items-center gap-1.5"><PinGlyph tone="active" />Dövrdə sifariş var</span>
       <span className="flex items-center gap-1.5"><PinGlyph tone="quiet" />Sifariş yoxdur</span>
       <span className="flex items-center gap-1.5"><PinGlyph tone="unlinked" />Maliyyə uyğunlaşdırılmayıb</span>
-      <span className="flex items-center gap-1.5"><PinGlyph tone="active" review />Koordinat yoxlanılmalı</span>
+      {VISIBLE_LOCATIONS.some(needsReview) && <span className="flex items-center gap-1.5"><PinGlyph tone="active" review />Koordinat yoxlanılmalı</span>}
       <span className="ml-auto flex items-center gap-1.5 text-(--x-muted)" title={`${LOCATION_SOURCE.workbook} · ${LOCATION_SOURCE.worksheet}`}><Info aria-hidden="true" className="size-3.5" />Mənbə: «{LOCATION_SOURCE.worksheet}» cədvəli</span>
     </div>
   )
@@ -431,7 +432,7 @@ function AreaList({ rows, selectedId, onSelect, total }: { rows: AreaRow[]; sele
                       <span className="font-mono">{location.id}</span>
                       <span aria-hidden="true">·</span>
                       <span className="truncate">Ərazi rəhbəri: {location.manager ?? 'məlumat yoxdur'}</span>
-                      {location.status !== 'VERIFIED' && <span className="inline-flex items-center gap-1"><TriangleAlert aria-hidden="true" className="size-3" />{statusWords[location.status]}</span>}
+                      {needsReview(location) && <span className="inline-flex items-center gap-1"><TriangleAlert aria-hidden="true" className="size-3" />{statusWords[location.status]}</span>}
                     </span>
                   </span>
                   {finance.state === 'linked' ? (
