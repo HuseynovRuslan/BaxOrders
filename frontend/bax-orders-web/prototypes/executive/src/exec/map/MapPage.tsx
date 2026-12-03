@@ -4,7 +4,7 @@ import {
   CalendarDays, Expand, Filter, Info, Link2Off, List, Map as MapIcon, Minimize, Scan, Search, TrendingUp, TriangleAlert, UserRound, X,
 } from 'lucide-react'
 import { kindOptions, readKind } from '../../data/analysis'
-import { AREA_LOCATIONS, LOCATION_SOURCE, REJECTED_LOCATIONS } from '../../data/areaLocations'
+import { AREA_LOCATIONS, LOCATION_SOURCE, managerName, REJECTED_LOCATIONS } from '../../data/areaLocations'
 import { needsReview } from '../../data/locationConfirmations'
 import { HIDDEN_LOCATIONS, hiddenBehind, shownIdOf, VISIBILITY_PROBLEMS, VISIBLE_LOCATIONS } from '../../data/locationVisibility'
 import { monthsWithDataIn } from '../../data/model'
@@ -73,7 +73,8 @@ export function MapPage() {
   const mode: CompareMode = search.get(params.comparison) === 'evvelki' ? 'previous' : 'yoy'
   const single = span.length === 1
   const listView = search.get(params.view) === 'siyahi'
-  const manager = search.get(params.manager)
+  // An older link may carry a manager's other spelling.
+  const manager = managerName(search.get(params.manager) ?? '') || null
   const tab = readTab(search.get(params.tab))
   const drill = readDrill(search.get(params.drill))
 
