@@ -40,6 +40,15 @@ const rowOf = (name: string) => within(table()).getByRole('rowheader', { name: n
 const cellsOf = (name: string) => within(rowOf(name)).getAllByRole('cell').map((cell) => cell.textContent)
 
 describe('«Hesabat»', () => {
+  it('is in the sidebar beside «Ümumi baxış» and «İllər», and lit on its page', async () => {
+    await open('/hesabat')
+    const sidebar = screen.getAllByRole('navigation', { name: 'Bölmələr' })[0]
+    const names = within(sidebar).getAllByRole('link').map((link) => link.textContent)
+    expect(names.slice(0, 3)).toEqual(['Ümumi baxış', 'Hesabat', 'İllər'])
+    expect(within(sidebar).getByRole('link', { name: 'Hesabat' })).toHaveAttribute('aria-current', 'page')
+    expect(within(sidebar).queryByRole('link', { name: 'Müdiriyyət' })).not.toBeInTheDocument()
+  })
+
   it('opens on the latest year’s monthly orders: objects by group, Cəmi, ƏDV and Yekun', async () => {
     await open('/hesabat')
     expect(screen.getByRole('tab', { name: /Aylıq sifarişlər/ })).toHaveAttribute('aria-selected', 'true')

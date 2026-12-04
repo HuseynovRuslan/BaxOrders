@@ -103,6 +103,7 @@ describe('the overview and the year screens', () => {
   it('places every address in its section of the sidebar', () => {
     expect(placeOf('/')).toEqual({ section: 'home', year: null })
     expect(placeOf('/xerite')).toEqual({ section: 'map', year: null })
+    expect(placeOf('/hesabat')).toEqual({ section: 'report', year: null })
     expect(placeOf('/2026')).toEqual({ section: 'years', year: 2026 })
     expect(placeOf('/2025/10/obyekt/alfa')).toEqual({ section: 'years', year: 2025 })
     expect(placeOf('/2026/analiz')).toEqual({ section: 'years', year: 2026 })
