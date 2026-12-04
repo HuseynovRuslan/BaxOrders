@@ -30,7 +30,7 @@ describe('the overview and the year screens', () => {
     expect(screen.getByRole('complementary', { name: 'Əsas naviqasiya' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^2026 ilinin paneli/ })).toHaveAttribute('href', '/2026')
     expect(screen.getByRole('link', { name: /^2025 ilinin paneli/ })).toHaveAttribute('href', '/2025')
-    expect(screen.getByRole('link', { name: 'Müdiriyyət' })).toHaveAttribute('href', '/2026')
+    expect(screen.getByRole('link', { name: 'İllər' })).toHaveAttribute('href', '/2026')
     expect(screen.getByRole('link', { name: 'Mallar' })).toHaveAttribute('href', '/2026/mallar')
     expect(screen.getByRole('link', { name: 'Ərazilər xəritəsi' })).toHaveAttribute('href', '/xerite')
   })
@@ -41,7 +41,7 @@ describe('the overview and the year screens', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'İllik icmal 2025' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/2025')
     const sidebar = screen.getByRole('complementary', { name: 'Əsas naviqasiya' })
-    expect(within(sidebar).getByRole('link', { name: 'Müdiriyyət' })).toHaveAttribute('aria-current', 'true')
+    expect(within(sidebar).getByRole('link', { name: 'İllər' })).toHaveAttribute('aria-current', 'true')
     expect(within(sidebar).getByRole('link', { name: '2025 İllik icmal' })).toHaveAttribute('aria-current', 'page')
     // One frame: the year screen's inner frame no longer repeats the name, the theme switch or «Mallar».
     expect(screen.getAllByRole('link', { name: 'Əsas məzmuna keç' })).toHaveLength(1)
@@ -73,7 +73,7 @@ describe('the overview and the year screens', () => {
     expect(screen.getByRole('link', { name: 'Mallar' })).toHaveAttribute('href', '/2025/mallar')
   })
 
-  it('lists every year under «Müdiriyyət», newest first, behind a chevron of its own', async () => {
+  it('lists every year under «İllər», newest first, behind a chevron of its own', async () => {
     const router = open('/')
     await screen.findByRole('heading', { level: 1, name: 'İdarəetmə mərkəzi' })
     const sidebar = screen.getByRole('complementary', { name: 'Əsas naviqasiya' })
@@ -97,15 +97,16 @@ describe('the overview and the year screens', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Mallar' })).toBeInTheDocument()
     const sidebar = screen.getByRole('complementary', { name: 'Əsas naviqasiya' })
     expect(within(sidebar).getByRole('link', { name: 'Mallar' })).toHaveAttribute('aria-current', 'page')
-    expect(within(sidebar).getByRole('link', { name: 'Müdiriyyət' })).not.toHaveAttribute('aria-current')
+    expect(within(sidebar).getByRole('link', { name: 'İllər' })).not.toHaveAttribute('aria-current')
   })
 
   it('places every address in its section of the sidebar', () => {
     expect(placeOf('/')).toEqual({ section: 'home', year: null })
     expect(placeOf('/xerite')).toEqual({ section: 'map', year: null })
-    expect(placeOf('/2026')).toEqual({ section: 'management', year: 2026 })
-    expect(placeOf('/2025/10/obyekt/alfa')).toEqual({ section: 'management', year: 2025 })
-    expect(placeOf('/2026/analiz')).toEqual({ section: 'management', year: 2026 })
+    expect(placeOf('/hesabat')).toEqual({ section: 'report', year: null })
+    expect(placeOf('/2026')).toEqual({ section: 'years', year: 2026 })
+    expect(placeOf('/2025/10/obyekt/alfa')).toEqual({ section: 'years', year: 2025 })
+    expect(placeOf('/2026/analiz')).toEqual({ section: 'years', year: 2026 })
     expect(placeOf('/2026/mallar')).toEqual({ section: 'products', year: 2026 })
     expect(placeOf('/2019')).toEqual({ section: null, year: null })
     expect(placeOf('/konsept/a')).toEqual({ section: null, year: null })

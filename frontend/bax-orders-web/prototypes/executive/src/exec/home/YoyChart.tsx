@@ -17,11 +17,15 @@ import { CardTitle, ChangeChip, Swatch } from '../ui'
  * package still waits for approval is hatched.
  */
 
-export function YoyChart({ pairs, focusYear, previousYear, kind }: {
+export function YoyChart({ pairs, focusYear, previousYear, kind, title = 'İllərarası xərc dinamikası', subtitle }: {
   pairs: readonly MonthPair[]
   focusYear: number
   previousYear: number | null
+  /** The order kind the month links open in; it names the figures too, unless `subtitle` does. */
   kind: Kind
+  title?: string
+  /** What the figures are, where the kind alone does not say it («Hesabat»'s tables). */
+  subtitle?: string
 }) {
   const [shown, setShown] = useState({ previous: previousYear !== null, focus: true })
   const [selected, setSelected] = useState<number | null>(null)
@@ -91,8 +95,8 @@ export function YoyChart({ pairs, focusYear, previousYear, kind }: {
         )}
       >
         <span className="flex flex-col">
-          İllərarası xərc dinamikası
-          <span className="text-sm font-medium tracking-normal text-(--x-ink-2)">Aylıq məbləğ · {kindNames[kind]}</span>
+          {title}
+          <span className="text-sm font-medium tracking-normal text-(--x-ink-2)">{subtitle ?? <>Aylıq məbləğ · {kindNames[kind]}</>}</span>
         </span>
       </CardTitle>
 

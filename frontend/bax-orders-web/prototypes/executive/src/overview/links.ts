@@ -43,6 +43,8 @@ export const overviewLinks = {
   /** The year grouped by object or by root category, largest first. */
   grouped: (year: number, group: 'obyekt' | 'ana', kind: Kind = 'monthly') => withKind(paths.year(year), kind, { [filterParams.group]: group }),
   products: (year: number) => `/${year}/mallar`,
+  /** «Hesabat»: the latest year without `il`, another year with it. */
+  report: (year?: number) => (year === undefined ? '/hesabat' : `/hesabat?il=${year}`),
   map: (params?: Record<string, string | undefined>) => {
     const search = new URLSearchParams()
     for (const [key, value] of Object.entries(params ?? {})) if (value) search.set(key, value)
