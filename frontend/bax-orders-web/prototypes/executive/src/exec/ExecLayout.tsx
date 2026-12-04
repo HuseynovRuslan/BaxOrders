@@ -16,7 +16,8 @@ import './exec.css'
  * with `handle: { frame: 'year' }`, and then the page column is theirs, outside the executive tokens. The sidebar folds
  * to a rail of icons on a desktop (remembered in this browser) and becomes a menu behind a button below 1280 px: the
  * year screens were laid out for the whole width, and beside a sidebar they keep enough of it only from there on (at
- * 1100 px their month figures would run into each other).
+ * 1100 px their month figures would run into each other). On a phone (below 768 px) the sections are a dock at the
+ * bottom of the screen, within the thumb's reach (owner, 2026-12-04), and the top bar keeps the name and the theme.
  */
 
 /** Set on a route whose screens draw their own page column (the year screens' `Shell`). */
@@ -32,6 +33,23 @@ function readCollapsed(): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Whether a media query holds, following it as the window changes. Without `matchMedia` (the tests' document) it is
+ * false, so what only a phone shows is not drawn there.
+ */
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false)
+  useEffect(() => {
+    const media = window.matchMedia?.(query)
+    if (!media) return
+    const follow = () => setMatches(media.matches)
+    follow()
+    media.addEventListener('change', follow)
+    return () => media.removeEventListener('change', follow)
+  }, [query])
+  return matches
 }
 
 type Section = 'home' | 'management' | 'map' | 'products'
@@ -51,6 +69,7 @@ export function ExecLayout() {
   const yearFrame = useMatches().some((match) => (match.handle as FrameHandle | undefined)?.frame === 'year')
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [menuOpen, setMenuOpen] = useState(false)
+  const phone = useMedia('(max-width: 767.98px)')
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeMenu = useCallback(() => { setMenuOpen(false); menuButton.current?.focus() }, [])
 
@@ -94,7 +113,7 @@ export function ExecLayout() {
         {/* Below 1280 px: a top bar, and the same sidebar as a menu over the page. */}
         <div className="sticky top-0 z-[900] flex h-14 items-center justify-between gap-3 border-b border-(--x-side-line) bg-(--x-side) px-4 text-(--x-side-ink) xl:hidden">
           <Brand />
-          <button
+          {phone ? <ThemeSwitch compact /> : <button
             ref={menuButton}
             type="button"
             aria-expanded={menuOpen}
@@ -104,12 +123,14 @@ export function ExecLayout() {
           >
             <Menu aria-hidden="true" className="size-5" />
             <span className="sr-only">Menyunu aç</span>
-          </button>
+          </button>}
         </div>
-        {menuOpen && <MobileMenu onClose={closeMenu} />}
+        {menuOpen && !phone && <MobileMenu onClose={closeMenu} />}
+        {phone && <Dock />}
       </div>
 
-      <div className="app-canvas min-w-0 flex-1">
+      {/* On a phone the page ends above the dock, so its last line is never under it. */}
+      <div className={`app-canvas min-w-0 flex-1${phone ? ' pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]' : ''}`}>
         {yearFrame ? <Outlet /> : (
           <main id="main" className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-14 pt-5 sm:px-6 lg:px-8 lg:pt-7">
             <Outlet />
@@ -424,6 +445,48 @@ function ThemeSwitch({ compact, rail = false }: { compact: boolean; rail?: boole
         </button>
       ))}
     </div>
+  )
+}
+
+/**
+ * The sections on a phone: a dock floating at the bottom, within the thumb's reach (owner, 2026-12-04, after a mobile
+ * reference). The section the page belongs to is a teal capsule with its name; the others are icons, named for a
+ * screen reader. «Müdiriyyət» opens the year on screen, or the latest one.
+ */
+function Dock() {
+  const { pathname } = useLocation()
+  const { section, year } = placeOf(pathname)
+  const latest = latestYear()
+  const items: { section: Section; to: string; label: string; Icon: LucideIcon }[] = [
+    { section: 'home', to: '/', label: 'Ümumi baxış', Icon: BarChart3 },
+    { section: 'management', to: overviewLinks.year(year ?? latest), label: 'Müdiriyyət', Icon: LayoutDashboard },
+    { section: 'map', to: '/xerite', label: 'Xəritə', Icon: MapPinned },
+    { section: 'products', to: overviewLinks.products(year ?? latest), label: 'Mallar', Icon: Package },
+  ]
+  return (
+    <nav aria-label="Bölmələr" className="pointer-events-none fixed inset-x-0 bottom-0 z-[850] flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom,0px))]">
+      <ul className="x-dock pointer-events-auto flex items-center gap-1 rounded-full p-1.5">
+        {items.map(({ section: place, to, label, Icon }) => {
+          const here = section === place
+          const exact = place === 'management' ? pathname === to.split('?')[0] : here
+          return (
+            <li key={place}>
+              <Link
+                to={to}
+                aria-current={here ? (exact ? 'page' : 'true') : undefined}
+                aria-label={here ? undefined : label}
+                className={`flex h-12 items-center justify-center rounded-full transition-[background-color,color,padding] duration-200 motion-reduce:transition-none ${
+                  here ? 'gap-2 bg-(--x-side-accent) pl-4 pr-5 text-(--x-side)' : 'w-12 text-(--x-side-muted) hover:bg-white/[0.07] hover:text-white'
+                }`}
+              >
+                <Icon aria-hidden="true" strokeWidth={here ? 2.4 : 2.1} className="size-5 shrink-0" />
+                {here && <span className="whitespace-nowrap text-[14px] font-extrabold tracking-[-0.01em]">{label}</span>}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
 
