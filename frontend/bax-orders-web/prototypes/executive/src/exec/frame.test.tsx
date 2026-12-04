@@ -38,24 +38,38 @@ function phone() {
 describe('the folded rail', () => {
   const rail = () => screen.getByRole('complementary', { name: 'Əsas naviqasiya' })
 
-  it('keeps the years in their own tray on every screen, so nothing below them moves', async () => {
+  it('opens and closes the years from «Müdiriyyət» itself, without leaving the page', async () => {
     window.localStorage.setItem('baxorders-sidebar', 'yığılıb')
-    await open('/', 'İdarəetmə mərkəzi')
+    const router = await open('/', 'İdarəetmə mərkəzi')
+    const toggle = within(rail()).getByRole('button', { name: 'Müdiriyyət' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(within(rail()).queryByRole('list', { name: 'İllər' })).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(router.state.location.pathname).toBe('/')
     const years = within(rail()).getByRole('list', { name: 'İllər' })
     expect(within(years).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/2026', '/2025'])
     expect(within(years).queryByRole('link', { current: true })).not.toBeInTheDocument()
     expect(within(rail()).getByRole('link', { name: 'Ümumi baxış' })).toHaveAttribute('aria-current', 'page')
+    await userEvent.click(toggle)
+    expect(within(rail()).queryByRole('list', { name: 'İllər' })).not.toBeInTheDocument()
   })
 
-  it('lights the year on screen alone, and names every icon beside the rail', async () => {
+  it('opens on a year screen and lights its year alone; closed, it lights «Müdiriyyət»; every icon is named beside the rail', async () => {
     window.localStorage.setItem('baxorders-sidebar', 'yığılıb')
     await open('/2025', 'İllik icmal 2025')
     const lit = [...rail().querySelectorAll('a.bg-\\(--x-side-accent\\)')].map((element) => element.textContent)
     expect(lit).toEqual(['2025'])
     expect(within(rail()).getByRole('link', { name: '2025 · İllik icmal' })).toHaveAttribute('aria-current', 'page')
-    expect(within(rail()).getByRole('link', { name: 'Müdiriyyət' })).toHaveAttribute('aria-current', 'true')
+    const toggle = within(rail()).getByRole('button', { name: 'Müdiriyyət' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveAttribute('aria-current', 'true')
+    expect(toggle.className.split(' ')).not.toContain('bg-(--x-side-2)')
     const tips = [...rail().querySelectorAll('.x-rail-tip')].map((tip) => tip.textContent)
     expect(tips).toEqual(['Ümumi baxış', 'Müdiriyyət', '2026 · İllik icmal', '2025 · İllik icmal', 'Ərazilər xəritəsi', 'Mallar', 'Paneli aç', expect.stringMatching(/ mövzu$/)])
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle.className.split(' ')).toContain('bg-(--x-side-2)')
   })
 })
 

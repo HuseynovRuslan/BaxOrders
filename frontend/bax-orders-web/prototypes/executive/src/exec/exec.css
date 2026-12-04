@@ -225,6 +225,40 @@
   .exec .x-rail-tip { transition: none; }
 }
 
+/* «Müdiriyyət»'s years on the folded rail: the tray unfolds by its height, slowly, and each year then comes in a moment
+ * after the one above it, sliding down a little. Folding back is quicker. Sideways nothing is cut, so the tips show. */
+.exec .x-rail-years {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 420ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.exec .x-rail-years[data-open] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 720ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+.exec .x-rail-years-clip {
+  min-height: 0;
+  overflow-x: visible;
+  overflow-y: clip;
+}
+.exec .x-rail-years li {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition: opacity 180ms ease-in, transform 180ms ease-in;
+}
+.exec .x-rail-years[data-open] li {
+  opacity: 1;
+  transform: none;
+  transition: opacity 460ms ease-out, transform 520ms cubic-bezier(0.33, 1, 0.68, 1);
+  transition-delay: calc(160ms + var(--i, 0) * 75ms);
+}
+.exec .x-rail-caret {
+  transition: transform 600ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .exec :is(.x-rail-years, .x-rail-years li, .x-rail-caret) { transition: none; }
+}
+
 /* The phone's dock: the sidebar's navy, floating, with a hairline of light and a soft shadow under it. */
 .exec .x-dock {
   background: color-mix(in srgb, var(--x-side) 94%, transparent);

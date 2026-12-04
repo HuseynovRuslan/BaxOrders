@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router'
 import {
   BarChart3, ChevronDown, ChevronsLeft, ChevronsRight, LayoutDashboard, MapPinned, Menu, Moon, Package, Sun, X, type LucideIcon,
@@ -249,7 +249,7 @@ function RailTip({ children }: { children: ReactNode }) {
 /** The mark on the rail's edge beside the lit tile: the section the page belongs to. */
 const railMark = <span aria-hidden="true" className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-(--x-side-accent)" />
 
-function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onNavigate, trailing }: {
+function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onNavigate, trailing, toggle }: {
   to: string
   label: string
   Icon: LucideIcon
@@ -259,6 +259,8 @@ function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onN
   collapsed: boolean
   onNavigate?: () => void
   trailing?: ReactNode
+  /** Folded only: the tile opens and closes the list under it instead of going to its page. */
+  toggle?: { open: boolean; controls: string; onToggle: () => void }
 }) {
   if (collapsed) {
     // Folded: one square tile per section, its name in a tip; the lit one is ringed and marked on the rail's edge.
@@ -268,10 +270,26 @@ function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onN
     return (
       <div className="group relative flex justify-center">
         {lit && railMark}
-        <Link to={to} aria-current={current} onClick={onNavigate} className={`grid size-11 place-items-center rounded-xl transition-colors ${tile}`}>
-          <Icon aria-hidden="true" strokeWidth={2.1} className={`size-5 ${active ? 'text-(--x-side-accent)' : 'text-(--x-side-muted) group-hover:text-white'}`} />
-          <span className="sr-only">{label}</span>
-        </Link>
+        {toggle ? (
+          <button
+            type="button"
+            aria-expanded={toggle.open}
+            aria-controls={toggle.controls}
+            aria-current={current}
+            onClick={toggle.onToggle}
+            className={`relative grid size-11 place-items-center rounded-xl transition-colors ${tile}`}
+          >
+            <Icon aria-hidden="true" strokeWidth={2.1} className={`size-5 ${active ? 'text-(--x-side-accent)' : 'text-(--x-side-muted) group-hover:text-white'}`} />
+            <span className="sr-only">{label}</span>
+            {/* A small chevron in the corner: the tile opens something, and says which way it will go. */}
+            <ChevronDown aria-hidden="true" strokeWidth={2.6} className={`x-rail-caret absolute bottom-[3px] right-[3px] size-3 text-(--x-side-muted) ${toggle.open ? 'rotate-180' : ''}`} />
+          </button>
+        ) : (
+          <Link to={to} aria-current={current} onClick={onNavigate} className={`grid size-11 place-items-center rounded-xl transition-colors ${tile}`}>
+            <Icon aria-hidden="true" strokeWidth={2.1} className={`size-5 ${active ? 'text-(--x-side-accent)' : 'text-(--x-side-muted) group-hover:text-white'}`} />
+            <span className="sr-only">{label}</span>
+          </Link>
+        )}
         <RailTip>{label}</RailTip>
       </div>
     )
@@ -297,9 +315,9 @@ function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onN
 /**
  * «Müdiriyyət»: the year screens. The name opens the latest year; the chevron beside it — a control of its own — shows
  * or hides every year the data has, newest first, so a new year appears here by itself. On a year screen the list
- * opens and its year is lit; the year switch on the screen itself stays as it was. Folded to a rail, the years stand in
- * a tray of their own under the icon on every screen, so no icon below moves from page to page; the year on screen is
- * the one thing lit, and «Müdiriyyət» keeps only its teal icon.
+ * opens and its year is lit; the year switch on the screen itself stays as it was. Folded to a rail, the icon itself
+ * opens and closes the years (owner, 2026-12-04): they unfold slowly in a tray of their own under it, one after another.
+ * One thing is lit: the year on screen while the tray is open, the icon while it is closed.
  */
 function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigate }: {
   /** A fixed id, not useId(): a generated one here would renumber the ids of every screen drawn after the sidebar. */
@@ -326,10 +344,11 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
         label="Müdiriyyət"
         Icon={LayoutDashboard}
         active={inside}
-        lit={inside && !collapsed && !open}
+        lit={inside && !open}
         current={inside ? 'true' : undefined}
         collapsed={collapsed}
         onNavigate={onNavigate}
+        toggle={collapsed && years.length > 0 ? { open, controls: `${listId}-rail`, onToggle: () => setOpen((value) => !value) } : undefined}
         trailing={years.length > 0 && (
           <button
             type="button"
@@ -346,11 +365,14 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
       />
 
       {collapsed ? (
-        <ul aria-label="İllər" className="mx-auto mt-1.5 flex w-[52px] flex-col gap-0.5 rounded-[14px] border border-(--x-side-line) bg-black/15 p-1">
-          {years.map((item) => {
+        // Folds by its height (`x-rail-years`), out of reach while folded; each year comes in a moment after the one above.
+        <div id={`${listId}-rail`} inert={!open} aria-hidden={!open || undefined} data-open={open || undefined} className="x-rail-years mx-auto w-[52px]">
+          <div className="x-rail-years-clip">
+        <ul aria-label="İllər" className="mt-1.5 flex flex-col gap-0.5 rounded-[14px] border border-(--x-side-line) bg-black/15 p-1">
+          {years.map((item, index) => {
             const selected = inside && item === year
             return (
-              <li key={item} className="group relative">
+              <li key={item} className="group relative" style={{ '--i': index } as CSSProperties}>
                 {selected && <span aria-hidden="true" className="absolute -left-[17px] top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-(--x-side-accent)" />}
                 <Link
                   to={overviewLinks.year(item)}
@@ -368,6 +390,8 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
             )
           })}
         </ul>
+          </div>
+        </div>
       ) : (
         // The list folds by its height (the grid row), and is out of reach while folded.
         <div
