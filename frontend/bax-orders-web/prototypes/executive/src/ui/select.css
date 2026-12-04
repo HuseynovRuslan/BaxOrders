@@ -4,6 +4,14 @@
  * page never opens a white system menu. Its colours live on the root, as the theme switch sets it (`data-theme` on
  * <html>, or the device's choice), because the open list sits outside any screen's own tokens.
  */
+
+/*
+ * Tailwind's layer order, stated before anything else. Layers rank by where they are first named, and the build puts
+ * this file in a chunk of its own that the browser reads before Tailwind's: without this line `components` was named
+ * first, ranked below Tailwind's `base`, and the reset took the controls' border and ground on the built site.
+ */
+@layer properties, theme, base, components, utilities;
+
 :root {
   --dd-bg: #ffffff;
   --dd-border: #c6d1dd;
