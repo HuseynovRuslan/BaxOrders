@@ -12,6 +12,7 @@ import { NotFound } from './pages/NotFound'
 import { selectYear, YEAR, YEARS } from './data/model'
 import { ExecLayout, type FrameHandle } from './exec/ExecLayout'
 import { HomePage } from './exec/home/HomePage'
+import { ReportPage } from './exec/report/ReportPage'
 import { ConceptLayout } from './concepts/shared'
 import { ConceptCompare } from './concepts/ConceptCompare'
 import { ConceptA } from './concepts/ConceptA'
@@ -55,6 +56,8 @@ export function appRoutes(start: string | undefined = import.meta.env.VITE_START
       hydrateFallbackElement: <p style={{ margin: '4rem auto', maxWidth: '20rem', textAlign: 'center', font: '15px system-ui, sans-serif', color: '#5a6a70' }}>Yüklənir…</p>,
       children: [
         ...(start ? [] : [{ index: true, element: <HomePage /> }]),
+        // «Hesabat»: the workbook's «Titul» report, worked out from the lines, in the frame's own page column.
+        { path: 'hesabat', element: <ReportPage /> },
         // The map brings its own library (Leaflet): loaded when the map is opened, not with every screen.
         { path: 'xerite', lazy: async () => ({ Component: (await import('./exec/map/MapPage')).MapPage }) },
         {
