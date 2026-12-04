@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowUpRight, Check, ChevronDown, Hourglass, SlidersHorizontal, Table2, X } from 'lucide-react'
 import { hasData, type Kind, type MonthTile } from '../data/analysis'
 import { YEAR } from '../data/model'
+import { groupName, sitesOfGroup, type SiteGroupId } from '../data/siteGroups'
 import { money, monthName, monthNameIn, monthNames, monthRange, percent, shortMonthNames, signedMoney } from '../lib/format'
 import { paths } from '../lib/links'
 import {
@@ -24,8 +25,8 @@ import './year.css'
  * the amounts only: the comparison is read in the labels and the tip, never drawn over a bar. Below 1024 px the same
  * months lie down as rows.
  *
- * The Rəhbər can narrow and regroup it here, without leaving the screen (owner, 2026-10-19): a range of months, an
- * object, a category at any of its three levels (Ana → Orta → Alt), and the chart by month, by object or by a level of
+ * The Rəhbər can narrow and regroup it here, without leaving the screen (owner, 2026-10-19): a range of months, a group
+ * of objects (owner, 2026-12-03), an object, a category at any of its three levels (Ana → Orta → Alt), and the chart by month, by object or by a level of
  * the catalogue. Everything on the screen reads the one filtered scope; approval stays the month's.
  *
  * The figures are about one kind of order at a time (owner, 2026-10-18): the monthly orders by default, whose approval
@@ -85,7 +86,7 @@ export function YearPage() {
           <p className="mx-auto mt-1 max-w-xl text-sm text-(--y-muted)">
             {reading.notStarted
               ? `${reading.period} üzrə hələ heç bir sifariş yoxdur.`
-              : `${reading.period} · ${kindNames[kind]}: bu obyekt, kateqoriya və dövr birləşməsində sifariş qeydə alınmayıb. Məbləğ sıfır kimi göstərilmir — filtrlərdən birini dəyişin və ya hamısını sıfırlayın.`}
+              : `${reading.period} · ${kindNames[kind]}: bu ${filters.siteGroup ? 'qrup, ' : ''}obyekt, kateqoriya və dövr birləşməsində sifariş qeydə alınmayıb. Məbləğ sıfır kimi göstərilmir — filtrlərdən birini dəyişin və ya hamısını sıfırlayın.`}
           </p>
           <button type="button" onClick={reading.resetFilters} className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-(--y-line) px-4 text-sm font-semibold hover:bg-(--y-band)">
             Hamısını sıfırla
@@ -98,7 +99,7 @@ export function YearPage() {
             <GroupingSwitch reading={reading} />
             <p className="text-xs text-(--y-ink-2)">{reading.period} · {kindNames[kind]}</p>
           </div>
-          <GroupChart key={`${filters.group}-${reading.scope.siteId}-${reading.scope.categoryId}`} rows={rows} reading={reading} />
+          <GroupChart key={`${filters.group}-${reading.scope.groupId}-${reading.scope.siteId}-${reading.scope.categoryId}`} rows={rows} reading={reading} />
         </section>
       ) : (
         <>
@@ -166,21 +167,32 @@ export function YearPage() {
             <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="track-pending h-1.5 w-4 rounded-full" />Sifarişlər təsdiq gözləyir</span>
           </>
         )}
-        {kind === 'monthly' && reading.scoped && <span>Təsdiq ay üzrə vahiddir: ayın bütün aylıq sifarişləri bir dəfə təsdiqlənir, seçilmiş obyekt və ya kateqoriya ayrıca təsdiqlənmir.</span>}
+        {kind === 'monthly' && reading.scoped && <span>Təsdiq ay üzrə vahiddir: ayın bütün aylıq sifarişləri bir dəfə təsdiqlənir, seçilmiş {filters.siteGroup ? 'qrup, ' : ''}obyekt və ya kateqoriya ayrıca təsdiqlənmir.</span>}
         {reading.hasOrders && (grouped
           ? <span>Fərq: {reading.latest ? `${monthName(reading.latest.month)}, ${basisReference[basis]}` : '—'}. Sətrə klikləyin: filtr kimi tətbiq olunur və bir səviyyə aşağı açılır.</span>
           : <span>Fərqlər {basisReference[basis]}. Aya klikləyin, həmin ayın təhlili açılır.</span>)}
       </p>
+      {filters.siteGroup && <GroupObjects id={filters.siteGroup} />}
     </div>
+  )
+}
+
+/** Which objects the chosen group holds, by name: what its figures are about can be checked on the screen itself. */
+function GroupObjects({ id }: { id: SiteGroupId }) {
+  const objects = sitesOfGroup(id)
+  return (
+    <p className="-mt-1 text-xs leading-relaxed text-(--y-muted)">
+      <span className="font-semibold text-(--y-ink-2)">{groupName(id)}, {objects.length} obyekt:</span> {objects.map((site) => site.name).join(', ')}.
+    </p>
   )
 }
 
 /**
  * The scope's filters, in a line above the cards. The period in one list — the whole year, one month, or a range (and
- * then its two ends) — always in sight; the object and the three levels of the catalogue behind «Əlavə filtrlər», each
+ * then its two ends) — and the group of objects always in sight; the object and the three levels of the catalogue behind «Əlavə filtrlər», each
  * list narrowed by the others (a middle level only under a chosen top one, a bottom level only under a middle one).
  * What differs from the default — the period, the object, the categories — stays in sight as a chip with its own ×,
- * open panel or not, and all of it clears at once. The order kind has no chip: its switch above already shows it.
+ * open panel or not, and all of it clears at once. The order kind and the group have no chip: their own controls already show them.
  * The extra filters open as one compact line, so the chart keeps its room.
  */
 function FilterBar({ reading }: { reading: YearReading }) {
@@ -249,6 +261,21 @@ function FilterBar({ reading }: { reading: YearReading }) {
             </>
           )}
         </div>
+        {options.siteGroups.length > 0 && (
+          <label className="dd-group gap-1 py-0.5 pl-3 pr-1 text-sm">
+            <span className="dd-group-label">Obyekt qrupu</span>
+            <Select
+              variant="bare"
+              label="Obyekt qrupu"
+              value={filters.siteGroup ?? ''}
+              options={[
+                { value: '', label: 'Hamısı' },
+                ...options.siteGroups.map((option) => ({ value: option.id, label: `${option.name} · ${option.amount ? rounded(option.amount) : 'bu filtrdə yoxdur'}`, display: option.name })),
+              ]}
+              onChange={(value) => reading.setSiteGroup((value || null) as SiteGroupId | null)}
+            />
+          </label>
+        )}
         <button
           type="button"
           aria-expanded={open}
@@ -261,9 +288,9 @@ function FilterBar({ reading }: { reading: YearReading }) {
           {extra > 0 && <span className="tnum rounded-full bg-(--y-bar) px-1.5 text-xs text-white">{extra}</span>}
           <ChevronDown aria-hidden="true" className="size-4 text-(--y-muted) transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none" />
         </button>
-        {chips.length > 0 && (
+        {(chips.length > 0 || filters.siteGroup) && (
           <>
-            <ul aria-label="Aktiv filtrlər" className="flex flex-wrap items-center gap-1.5">
+            {chips.length > 0 && <ul aria-label="Aktiv filtrlər" className="flex flex-wrap items-center gap-1.5">
               {chips.map((chip) => (
                 <li key={chip.label} className="inline-flex items-center gap-1 rounded-full border border-(--y-bar)/30 bg-(--y-band) py-0.5 pl-2.5 pr-1 text-xs font-semibold text-(--y-ink)">
                   {chip.label}
@@ -272,7 +299,7 @@ function FilterBar({ reading }: { reading: YearReading }) {
                   </button>
                 </li>
               ))}
-            </ul>
+            </ul>}
             <button type="button" onClick={resetAll} className="min-h-9 rounded-md px-2 text-sm font-semibold text-(--y-bar) underline-offset-4 hover:underline">
               Hamısını sıfırla
             </button>
