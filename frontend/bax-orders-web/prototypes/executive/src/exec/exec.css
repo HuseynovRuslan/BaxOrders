@@ -8,6 +8,9 @@
  * green or red here: a rise in cost is not a success or a failure on its own, so its chip is neutral and its arrow says
  * the way.
  */
+
+/* Tailwind's layer order, before anything else: layers rank by where they are first named, whichever file comes first. */
+@layer properties, theme, base, components, utilities;
 .exec {
   --x-bg: #f1f4f8;
   --x-surface: #ffffff;
