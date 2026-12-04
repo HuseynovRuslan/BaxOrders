@@ -16,6 +16,7 @@ import {
   type MonthApproval,
   type OutsideRequest,
 } from './model'
+import { groupOfSite, type SiteGroupId } from './siteGroups'
 import { monthRange, monthYear } from '../lib/format'
 
 /**
@@ -113,6 +114,8 @@ export interface Scope {
   /** Required: no figure is ever about «whatever kind», so none can mix the monthly package with urgent requests. */
   kind: Kind
   siteId?: string
+  /** One group of objects (`siteGroups.ts`). */
+  groupId?: SiteGroupId
   categoryId?: string
   productId?: string
   supplierId?: string
@@ -121,6 +124,7 @@ export interface Scope {
 function matches(line: Line, scope: Scope): boolean {
   if (scope.kind !== 'all' && line.type !== scope.kind) return false
   if (scope.siteId && line.siteId !== scope.siteId) return false
+  if (scope.groupId && groupOfSite(line.siteId) !== scope.groupId) return false
   if (scope.productId && line.productId !== scope.productId) return false
   if (scope.supplierId && line.supplierId !== scope.supplierId) return false
   if (scope.categoryId) {
@@ -218,40 +222,40 @@ function presentIn(month: number, period: Period, scope: Scope, key: (line: Line
 const byAmount = (left: BreakdownRow, right: BreakdownRow) =>
   right.figure.current - left.figure.current || (right.figure.comparison ?? 0) - (left.figure.comparison ?? 0)
 
-/** The categories one level under `parentId` (the roots when null), within an optional object. */
-export function categoryRows(month: number, period: Period, kind: Kind, parentId: string | null, siteId?: string): BreakdownRow[] {
+/** The categories one level under `parentId` (the roots when null), within an optional object or group of objects. */
+export function categoryRows(month: number, period: Period, kind: Kind, parentId: string | null, siteId?: string, groupId?: SiteGroupId): BreakdownRow[] {
   const parent = parentId ? categories.get(parentId)! : null
   const level = parent ? parent.level + 1 : 1
-  const scope: Scope = { kind, siteId, categoryId: parentId ?? undefined }
+  const scope: Scope = { kind, siteId, groupId, categoryId: parentId ?? undefined }
   const ids = presentIn(month, period, scope, (line) => {
     const product = products.get(line.productId)!
     return level === 1 ? product.rootId : level === 2 ? product.midId : product.leafId
   })
   return [...ids]
-    .map((id) => ({ id, name: categories.get(id)!.name, figure: figure(month, period, { kind, siteId, categoryId: id }) }))
+    .map((id) => ({ id, name: categories.get(id)!.name, figure: figure(month, period, { kind, siteId, groupId, categoryId: id }) }))
     .sort(byAmount)
 }
 
-/** The objects, within an optional category. */
-export function siteRows(month: number, period: Period, kind: Kind, categoryId?: string): BreakdownRow[] {
-  const ids = presentIn(month, period, { kind, categoryId }, (line) => line.siteId)
+/** The objects, within an optional category and group of objects. */
+export function siteRows(month: number, period: Period, kind: Kind, categoryId?: string, groupId?: SiteGroupId): BreakdownRow[] {
+  const ids = presentIn(month, period, { kind, categoryId, groupId }, (line) => line.siteId)
   return [...ids]
     .map((id) => ({ id, name: sites.get(id)!.name, figure: figure(month, period, { kind, siteId: id, categoryId }) }))
     .sort(byAmount)
 }
 
-/** The products of a sub-category, within an optional object. */
-export function productRows(month: number, period: Period, kind: Kind, leafId: string, siteId?: string): BreakdownRow[] {
-  const ids = presentIn(month, period, { kind, siteId, categoryId: leafId }, (line) => line.productId)
+/** The products of a sub-category, within an optional object or group of objects. */
+export function productRows(month: number, period: Period, kind: Kind, leafId: string, siteId?: string, groupId?: SiteGroupId): BreakdownRow[] {
+  const ids = presentIn(month, period, { kind, siteId, groupId, categoryId: leafId }, (line) => line.productId)
   return [...ids]
     .map((id) => ({
       id,
       name: products.get(id)!.name,
-      figure: figure(month, period, { kind, siteId, productId: id }),
-      quantity: quantityOf(linesFor(month, { kind, siteId, productId: id })),
-      product: compareProduct(month, period, kind, id, siteId),
-      suppliers: suppliersOf(linesFor(month, { kind, siteId, productId: id })),
-      suppliersBefore: suppliersOf(period.months.flatMap((item) => linesFor(item, { kind, siteId, productId: id }))),
+      figure: figure(month, period, { kind, siteId, groupId, productId: id }),
+      quantity: quantityOf(linesFor(month, { kind, siteId, groupId, productId: id })),
+      product: compareProduct(month, period, kind, id, siteId, undefined, groupId),
+      suppliers: suppliersOf(linesFor(month, { kind, siteId, groupId, productId: id })),
+      suppliersBefore: suppliersOf(period.months.flatMap((item) => linesFor(item, { kind, siteId, groupId, productId: id }))),
     }))
     .sort(byAmount)
 }
@@ -319,13 +323,13 @@ function side(lines: readonly Line[], months: number): ProductSide {
   }
 }
 
-export function compareProduct(month: number, period: Period, kind: Kind, productId: string, siteId?: string, supplierId?: string): ProductComparison {
-  const current = side(linesFor(month, { kind, productId, siteId, supplierId }), 1)
+export function compareProduct(month: number, period: Period, kind: Kind, productId: string, siteId?: string, supplierId?: string, groupId?: SiteGroupId): ProductComparison {
+  const current = side(linesFor(month, { kind, productId, siteId, supplierId, groupId }), 1)
   if (period.unavailable) {
     return { current, comparison: null, comparable: false, deltaAmount: null, deltaQty: null, qtyPct: null, pricePct: null, priceEffect: null, qtyEffect: null }
   }
 
-  const before = period.months.flatMap((item) => linesFor(item, { kind, productId, siteId, supplierId }))
+  const before = period.months.flatMap((item) => linesFor(item, { kind, productId, siteId, supplierId, groupId }))
   const comparison = side(before, period.months.length)
   const comparable = current.units.length === 1 && comparison.units.length === 1 && current.units[0] === comparison.units[0]
     && current.qty !== null && comparison.qty !== null
@@ -356,8 +360,8 @@ export interface ProductSiteRow {
 }
 
 /** Who ordered the product, this month or in the comparison, largest change first. */
-export function productBySite(month: number, period: Period, kind: Kind, productId: string): ProductSiteRow[] {
-  const ids = presentIn(month, period, { kind, productId }, (line) => line.siteId)
+export function productBySite(month: number, period: Period, kind: Kind, productId: string, groupId?: SiteGroupId): ProductSiteRow[] {
+  const ids = presentIn(month, period, { kind, productId, groupId }, (line) => line.siteId)
   return [...ids]
     .map((siteId) => ({ siteId, name: sites.get(siteId)!.name, comparison: compareProduct(month, period, kind, productId, siteId) }))
     .sort((left, right) => Math.abs(right.comparison.deltaAmount ?? right.comparison.current.amount) - Math.abs(left.comparison.deltaAmount ?? left.comparison.current.amount))
@@ -370,13 +374,13 @@ export interface ProductSupplierRow {
 }
 
 /**
- * Which companies the product was bought from, this month or in the comparison, within an optional object — the
+ * Which companies the product was bought from, this month or in the comparison, within an optional object or group — the
  * largest this month first. Each with its own quantity and weighted price, so two companies' prices sit side by side.
  */
-export function productBySupplier(month: number, period: Period, kind: Kind, productId: string, siteId?: string): ProductSupplierRow[] {
-  const ids = presentIn(month, period, { kind, productId, siteId }, (line) => line.supplierId)
+export function productBySupplier(month: number, period: Period, kind: Kind, productId: string, siteId?: string, groupId?: SiteGroupId): ProductSupplierRow[] {
+  const ids = presentIn(month, period, { kind, productId, siteId, groupId }, (line) => line.supplierId)
   return [...ids]
-    .map((supplierId) => ({ supplierId, name: allSuppliers.get(supplierId)!.name, comparison: compareProduct(month, period, kind, productId, siteId, supplierId) }))
+    .map((supplierId) => ({ supplierId, name: allSuppliers.get(supplierId)!.name, comparison: compareProduct(month, period, kind, productId, siteId, supplierId, groupId) }))
     .sort((left, right) => right.comparison.current.amount - left.comparison.current.amount || (right.comparison.comparison?.amount ?? 0) - (left.comparison.comparison?.amount ?? 0))
 }
 
@@ -545,9 +549,9 @@ export function yearTotal(kind: Kind): { amount: number; months: number[]; appro
 }
 
 /** The month's outside-monthly requests, in the order they came, with their own totals. */
-export function outsideRequestsIn(month: number, siteId?: string): (OutsideRequest & { amount: number })[] {
+export function outsideRequestsIn(month: number, siteId?: string, groupId?: SiteGroupId): (OutsideRequest & { amount: number })[] {
   return allOutsideRequests
-    .filter((request) => request.month === month && (!siteId || request.siteId === siteId))
+    .filter((request) => request.month === month && (!siteId || request.siteId === siteId) && (!groupId || groupOfSite(request.siteId) === groupId))
     .sort((left, right) => left.day - right.day)
     .map((request) => ({ ...request, amount: sum(allLines.filter((line) => line.orderId === request.id).map((line) => line.amount)) }))
 }
