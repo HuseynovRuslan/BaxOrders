@@ -1,22 +1,24 @@
 import { useLocation, useSearchParams } from 'react-router'
 import { kindOptions, noComparison, quantityOf, resolvePeriod, type Basis, type Kind, type Period, type QuantityFigure } from '../data/analysis'
 import { allLines, allSuppliers, categories, LAST_MONTH_WITH_DATA, linesByMonth, monthsWithData, products, sites, YEAR, type Line, type Product } from '../data/model'
+import { groupName, groupOfSite, presentGroups, type SiteGroupId } from '../data/siteGroups'
 import { monthName, monthRange, percent, shortMonthNames } from './format'
-import { paths, useComparison } from './links'
+import { paths, siteGroupParam, useComparison } from './links'
 import { filterParams, type Change } from './year'
 
 /*
- * The analysis screen's reading (owner, 2026-10-19 — «Turbo.az kimi»): faceted filters — several objects, categories
+ * The analysis screen's reading (owner, 2026-10-19 — «Turbo.az kimi»): faceted filters — groups of objects, several objects, categories
  * at the three levels, products; any of the chosen within a filter, every filter together — and the result pivoted by
  * two directions, rows and columns, any of months, objects, companies, the three levels of the catalogue and products. Read from
  * the same order lines as every other screen. The measure is the amount everywhere; quantities only for one product at
  * a time and in its own unit(s), never different products' or units' quantities added together.
  */
 
-export type Dim = 'ay' | 'obyekt' | 'sirket' | 'ana' | 'orta' | 'alt' | 'mehsul'
+export type Dim = 'ay' | 'qrup' | 'obyekt' | 'sirket' | 'ana' | 'orta' | 'alt' | 'mehsul'
 
 export const dimLabels: Record<Dim, string> = {
   ay: 'Aylar',
+  qrup: 'Obyekt qrupları',
   obyekt: 'Obyektlər',
   sirket: 'Şirkətlər',
   ana: 'Ana kateqoriyalar',
@@ -25,10 +27,12 @@ export const dimLabels: Record<Dim, string> = {
   mehsul: 'Məhsullar',
 }
 /** One of a direction, for a column head: «Obyekt», «Ana kateqoriya». */
-export const dimSingular: Record<Dim, string> = { ay: 'Ay', obyekt: 'Obyekt', sirket: 'Şirkət', ana: 'Ana kateqoriya', orta: 'Orta kateqoriya', alt: 'Alt kateqoriya', mehsul: 'Məhsul' }
-export const dimOrder: readonly Dim[] = ['ay', 'obyekt', 'sirket', 'ana', 'orta', 'alt', 'mehsul']
+export const dimSingular: Record<Dim, string> = { ay: 'Ay', qrup: 'Obyekt qrupu', obyekt: 'Obyekt', sirket: 'Şirkət', ana: 'Ana kateqoriya', orta: 'Orta kateqoriya', alt: 'Alt kateqoriya', mehsul: 'Məhsul' }
+/** The directions on offer: the groups of objects only where the figures have some. */
+export const dimOrder: readonly Dim[] = ['ay', ...(presentGroups.length ? ['qrup' as const] : []), 'obyekt', 'sirket', 'ana', 'orta', 'alt', 'mehsul']
 
 export interface Facets {
+  groups: string[]
   sites: string[]
   suppliers: string[]
   roots: string[]
@@ -50,7 +54,7 @@ export interface Analysis {
 }
 
 export const analysisParams = {
-  from: 'ay1', to: 'ay2', sites: 'obyekt', suppliers: 'sirket', roots: 'ana', mids: 'orta', leaves: 'alt', products: 'mehsul',
+  from: 'ay1', to: 'ay2', groups: siteGroupParam, sites: 'obyekt', suppliers: 'sirket', roots: 'ana', mids: 'orta', leaves: 'alt', products: 'mehsul',
   rows: 'setir', cols: 'sutun', view: 'gorunus', sort: 'sira',
 } as const
 type ParamKey = keyof typeof analysisParams
@@ -64,13 +68,14 @@ const isLevel = (level: number) => (id: string) => categories.get(id)?.level ===
 /**
  * The three levels kept one tree of choices: a middle category only under a chosen top one (when any top one is
  * chosen), a bottom one only under a chosen middle one (or, with none, under a chosen top one). Taking a top one off
- * takes its middle and bottom ones with it.
+ * takes its middle and bottom ones with it. An object stays only within the chosen groups.
  */
 export function normalizeFacets(facets: Facets): Facets {
+  const inGroups = facets.groups.length ? facets.sites.filter((id) => facets.groups.includes(groupOfSite(id))) : facets.sites
   const mids = facets.roots.length ? facets.mids.filter((id) => facets.roots.includes(parentOf(id))) : facets.mids
   const leaves = facets.leaves.filter((id) =>
     mids.length ? mids.includes(parentOf(id)) : facets.roots.length ? facets.roots.includes(parentOf(parentOf(id))) : true)
-  return { ...facets, mids, leaves }
+  return { ...facets, sites: inGroups, mids, leaves }
 }
 
 /**
@@ -94,6 +99,7 @@ export function readAnalysis(params: URLSearchParams): Analysis {
     from,
     to,
     facets: normalizeFacets({
+      groups: list(params.get(analysisParams.groups), (id) => presentGroups.some((group) => group.id === id)),
       sites: list(params.get(analysisParams.sites), (id) => sites.has(id)),
       suppliers: list(params.get(analysisParams.suppliers), (id) => allSuppliers.has(id)),
       roots: list(params.get(analysisParams.roots), isLevel(1)),
@@ -122,11 +128,13 @@ function categoryTest(roots: readonly string[], mids: readonly string[], leaves:
   return (product) => leafSet.has(product.leafId) || midSet.has(product.midId) || rootSet.has(product.rootId)
 }
 
-type Skip = 'sites' | 'suppliers' | 'categories' | 'mids' | 'leaves' | 'products'
+type Skip = 'groups' | 'sites' | 'suppliers' | 'categories' | 'mids' | 'leaves' | 'products'
 
 /** Whether a line is inside the filters (months apart), leaving one facet out when that facet's own list is counted. */
 function lineTest(kind: Kind, facets: Facets, skip?: Skip): (line: Line) => boolean {
-  const siteSet = skip === 'sites' || !facets.sites.length ? null : new Set(facets.sites)
+  // A group's own amount is read without the chosen objects, as a top category's is without the levels under it.
+  const groupSet = skip === 'groups' || !facets.groups.length ? null : new Set(facets.groups)
+  const siteSet = skip === 'groups' || skip === 'sites' || !facets.sites.length ? null : new Set(facets.sites)
   const productSet = skip === 'products' || !facets.products.length ? null : new Set(facets.products)
   const supplierSet = skip === 'suppliers' || !facets.suppliers.length ? null : new Set(facets.suppliers)
   const category = skip === 'categories' ? () => true
@@ -134,6 +142,7 @@ function lineTest(kind: Kind, facets: Facets, skip?: Skip): (line: Line) => bool
       : skip === 'leaves' ? categoryTest(facets.roots, facets.mids, [])
         : categoryTest(facets.roots, facets.mids, facets.leaves)
   return (line) => (kind === 'all' || line.type === kind)
+    && (!groupSet || groupSet.has(groupOfSite(line.siteId)))
     && (!siteSet || siteSet.has(line.siteId))
     && (!productSet || productSet.has(line.productId))
     && (!supplierSet || supplierSet.has(line.supplierId))
@@ -169,7 +178,10 @@ export function facetOptions(analysis: Analysis, kind: Kind): Record<FacetKey, F
   const midIds = allOf(2).filter((item) => !facets.roots.length || facets.roots.includes(item.parentId!)).map((item) => item.id)
   const leafIds = allOf(3).filter((item) => facets.mids.length ? facets.mids.includes(item.parentId!) : !facets.roots.length || facets.roots.includes(parentOf(item.parentId!))).map((item) => item.id)
   const categoryName = (id: string) => categories.get(id)!.name
+  const groupAmounts = presentGroups.length ? sums('groups', (line) => groupOfSite(line.siteId)) : new Map<string, number>()
   return {
+    // In their own order, as the year screen lists them.
+    groups: presentGroups.map((group) => ({ id: group.id, name: group.name, amount: round2(groupAmounts.get(group.id) ?? 0) })),
     sites: build(sums('sites', (line) => line.siteId), [...sites.keys()], (id) => sites.get(id)!.name, undefined, facets.sites),
     suppliers: build(sums('suppliers', (line) => line.supplierId), [...allSuppliers.keys()], (id) => allSuppliers.get(id)!.name, undefined, facets.suppliers),
     roots: build(sums('categories', (line) => productOf(line).rootId), allOf(1).map((item) => item.id), categoryName, undefined, facets.roots),
@@ -183,6 +195,7 @@ export function facetOptions(analysis: Analysis, kind: Kind): Record<FacetKey, F
 
 const keyOf: Record<Dim, (line: Line) => string> = {
   ay: (line) => String(line.month),
+  qrup: (line) => groupOfSite(line.siteId),
   obyekt: (line) => line.siteId,
   sirket: (line) => line.supplierId,
   ana: (line) => products.get(line.productId)!.rootId,
@@ -194,6 +207,7 @@ const keyOf: Record<Dim, (line: Line) => string> = {
 export function labelOf(dim: Dim, key: string): { name: string; short: string; parent?: string } {
   switch (dim) {
     case 'ay': return { name: monthName(Number(key)), short: shortMonthNames[Number(key) - 1] }
+    case 'qrup': return { name: groupName(key as SiteGroupId), short: groupName(key as SiteGroupId) }
     case 'obyekt': return { name: sites.get(key)!.name, short: sites.get(key)!.name }
     case 'sirket': return { name: allSuppliers.get(key)!.name, short: allSuppliers.get(key)!.name }
     case 'mehsul': return { name: products.get(key)!.name, short: products.get(key)!.name, parent: categories.get(products.get(key)!.leafId)!.name }
@@ -493,7 +507,7 @@ export const presetMatches = (preset: Preset, analysis: Analysis) => {
 
 /* ---- The reading ------------------------------------------------------------------------------------------------------ */
 
-const facetParam: Record<FacetKey, ParamKey> = { sites: 'sites', suppliers: 'suppliers', roots: 'roots', mids: 'mids', leaves: 'leaves', products: 'products' }
+const facetParam: Record<FacetKey, ParamKey> = { groups: 'groups', sites: 'sites', suppliers: 'suppliers', roots: 'roots', mids: 'mids', leaves: 'leaves', products: 'products' }
 
 /** The analysis as the screen reads it: the kind and the comparison as everywhere, the filters and the pivot its own. */
 export function useAnalysis() {
@@ -522,7 +536,7 @@ export function useAnalysis() {
     write({ rows, cols: cols ?? 'yox', sort: null, ...(view ? { view } : {}) })
 
   /**
-   * A row taken as a filter, one level down — the way a catalogue narrows: a month opens its objects, an object its
+   * A row taken as a filter, one level down — the way a catalogue narrows: a month or a group opens its objects, an object its
    * categories, a category the level under it, a sub-category its products, a product its months (with its quantities
    * and prices), a company its categories. The columns stay, unless they are the level the rows now show.
    */
@@ -533,6 +547,7 @@ export function useAnalysis() {
     const category = categories.get(key)
     switch (dim) {
       case 'ay': return go('obyekt', { from: key, to: key })
+      case 'qrup': return go('obyekt', facetsParams({ ...facets, groups: [key] }))
       case 'obyekt': return go(categoryDim(facets), facetsParams({ ...facets, sites: [key] }))
       case 'sirket': return go(categoryDim(facets), facetsParams({ ...facets, suppliers: [key] }))
       case 'ana': return go('orta', facetsParams({ ...facets, roots: [key], mids: [], leaves: [] }))
@@ -572,7 +587,7 @@ export function useAnalysis() {
     /** Any filter is on: the period or a facet. */
     filtered: analysis.from !== 1 || analysis.to !== LAST_MONTH_WITH_DATA || Object.values(analysis.facets).some((ids) => ids.length > 0),
     /** Every filter off — the period and every facet. The kind, the comparison and the directions stay. */
-    resetFilters: () => write({ from: null, to: null, sites: null, suppliers: null, roots: null, mids: null, leaves: null, products: null }),
+    resetFilters: () => write({ from: null, to: null, groups: null, sites: null, suppliers: null, roots: null, mids: null, leaves: null, products: null }),
     /** The same analysis for another kind of order. */
     kindHref: (next: Kind) => {
       const nextParams = new URLSearchParams(location.search)
@@ -592,7 +607,7 @@ export type AnalysisReading = ReturnType<typeof useAnalysis>
 /** The analysis screen's address from the year screen's filters: the same period, kind, comparison and choices. */
 export function analysisSearch(params: URLSearchParams, rows: Dim, cols: Dim | null): string {
   const next = new URLSearchParams()
-  for (const name of ['nov', 'muq', filterParams.from, filterParams.to, filterParams.site, filterParams.root, filterParams.mid, filterParams.leaf]) {
+  for (const name of ['nov', 'muq', filterParams.from, filterParams.to, filterParams.siteGroup, filterParams.site, filterParams.root, filterParams.mid, filterParams.leaf]) {
     const value = params.get(name)
     if (value) next.set(name, value)
   }
