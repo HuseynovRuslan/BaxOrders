@@ -123,6 +123,28 @@ class KeptWorkbooks(unittest.TestCase):
         self.assertEqual(status, 200, answer)
         self.assertEqual(self.figures(), 500)
 
+    def test_an_upload_that_cannot_be_written_keeps_nothing(self):
+        entries = lambda: set(os.listdir(self.service.HISTORY_DIR)) if os.path.isdir(self.service.HISTORY_DIR) else set()
+        # Shares the class's service: it uploads nothing that stays, so the other tests see the history they expect.
+        current = lambda: open(self.service.DATA_FILE, 'rb').read() if os.path.exists(self.service.DATA_FILE) else None
+        before, figures = entries(), current()
+        payload, headers = workbook(70, months=(4,)), {'X-File-Name': urllib.parse.quote('Yazılmayan.xlsx')}
+        status, answer, _ = self.call('POST', '/import?mode=check', payload, headers)
+        real = self.service.write_figures
+
+        def refused(_payload):
+            raise PermissionError(5, 'Access is denied')  # Windows, while another process holds the file
+        self.service.write_figures = refused
+        try:
+            status, answer, _ = self.call('POST', '/import', payload, {**headers, 'X-Base': answer['base']})
+        finally:
+            self.service.write_figures = real
+        self.assertEqual(status, 500, answer)
+        self.assertEqual(current(), figures)
+        self.assertEqual(entries(), before)
+        status, answer, _ = self.call('GET', '/history')
+        self.assertNotIn('Yazılmayan.xlsx', [item['file'] for item in answer['workbooks']])
+
     def test_no_path_is_made_of_an_id(self):
         for bad in ('../data/real-data.json', 'real-data.json', '20261124T180528186215-oncesi.json', None):
             status, answer, _ = self.call('POST', '/history/excel', json.dumps(dict(id=bad, code=CODE)).encode())

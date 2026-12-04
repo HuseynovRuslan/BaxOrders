@@ -404,21 +404,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if kept:
             data['meta']['restoredFrom'] = kept
         stamp = new_stamp(imported)
-        before = None
+        written = []
         try:
             if raw:
-                before = keep(f'{stamp}{BEFORE}', raw)  # the current figures are kept before anything changes
+                written.append(keep(f'{stamp}{BEFORE}', raw))  # the current figures are kept before anything changes
             if not kept:
                 entry = f'{stamp}-{re.sub(r"[^A-Za-z0-9._-]+", "_", name)[-120:] or "kitab.xlsx"}'
-                keep(entry, workbook)
-                keep(entry + WORKBOOK_META, json.dumps(dict(
+                written.append(keep(entry, workbook))
+                written.append(keep(entry + WORKBOOK_META, json.dumps(dict(
                     file=name, importedAt=data['meta']['importedAt'], lines=report['lines'], years=data['meta'].get('years'),
-                    sha256=data['meta'].get('sha256')), ensure_ascii=False).encode())
+                    sha256=data['meta'].get('sha256')), ensure_ascii=False).encode()))
             write_figures(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode())
         except OSError:
             traceback.print_exc()
-            if before and os.path.exists(before):
-                os.remove(before)  # no import happened: nothing for an undo to go back to
+            # No import happened: nothing for an undo to go back to, and no workbook in the list of uploads.
+            for path in written:
+                if os.path.exists(path):
+                    os.remove(path)
             return self.reply(500, dict(error='Fayl yazılmadı: server xətası. Rəqəmlər dəyişmədi.'))
         prune()
         self.log_message('%s %s: %d lines', 'restored' if kept else 'imported', name, report['lines'])
