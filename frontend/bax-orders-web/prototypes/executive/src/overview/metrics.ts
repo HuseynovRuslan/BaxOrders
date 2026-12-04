@@ -67,7 +67,7 @@ export const isInProgress = (year: number, month: number) => year === TODAY.year
 
 export const statusOf = (year: number, month: number): ApprovalState | null => approvalFor(year, month)?.state ?? null
 
-/** The latest year with figures: the overview's focus, and where «Müdiriyyət» opens. */
+/** The latest year with figures: the overview's focus, and where «İllər» opens. */
 export const latestYear = (): number => YEARS.at(-1) ?? TODAY.year
 
 /** The year before, when it has figures. */

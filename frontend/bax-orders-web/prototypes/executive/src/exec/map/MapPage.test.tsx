@@ -401,12 +401,12 @@ describe('the card over a pin', () => {
 describe('«Ərazilər xəritəsi», a page of its own', () => {
   const sidebar = () => screen.getByRole('complementary', { name: 'Əsas naviqasiya' })
 
-  it('has one title and no «Müdiriyyət» trail, and the sidebar lights its own row only', async () => {
+  it('has one title and no «İllər» trail, and the sidebar lights its own row only', async () => {
     await open('/xerite')
     expect(screen.queryByRole('navigation', { name: 'Yol' })).not.toBeInTheDocument()
-    expect(within(screen.getByRole('main')).queryByRole('link', { name: 'Müdiriyyət' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: 'İllər' })).not.toBeInTheDocument()
     expect(within(sidebar()).getByRole('link', { name: 'Ərazilər xəritəsi' })).toHaveAttribute('aria-current', 'page')
-    expect(within(sidebar()).getByRole('link', { name: 'Müdiriyyət' })).not.toHaveAttribute('aria-current')
+    expect(within(sidebar()).getByRole('link', { name: 'İllər' })).not.toHaveAttribute('aria-current')
     expect([...sidebar().querySelectorAll('[aria-current]')].map((element) => element.textContent)).toEqual(['Ərazilər xəritəsi'])
   })
 
@@ -422,23 +422,23 @@ describe('«Ərazilər xəritəsi», a page of its own', () => {
     expect(screen.getByRole('combobox', { name: 'İl' })).toHaveTextContent('2025')
   })
 
-  it('comes and goes with Back and Forward, and «Müdiriyyət» still opens the year screen', async () => {
+  it('comes and goes with Back and Forward, and «İllər» still opens the year screen', async () => {
     const router = createMemoryRouter(appRoutes(''), { initialEntries: ['/2026'] })
     render(<RouterProvider router={router} />)
     expect(await screen.findByRole('heading', { level: 1, name: 'İllik icmal 2026' })).toBeInTheDocument()
     await userEvent.click(within(sidebar()).getByRole('link', { name: 'Ərazilər xəritəsi' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ərazilər xəritəsi' }, { timeout: 8000 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/xerite')
-    expect(within(sidebar()).getByRole('link', { name: 'Müdiriyyət' })).not.toHaveAttribute('aria-current')
+    expect(within(sidebar()).getByRole('link', { name: 'İllər' })).not.toHaveAttribute('aria-current')
 
     await act(() => router.navigate(-1))
     expect(await screen.findByRole('heading', { level: 1, name: 'İllik icmal 2026' })).toBeInTheDocument()
-    expect(within(sidebar()).getByRole('link', { name: 'Müdiriyyət' })).toHaveAttribute('aria-current', 'true')
+    expect(within(sidebar()).getByRole('link', { name: 'İllər' })).toHaveAttribute('aria-current', 'true')
     expect(within(sidebar()).getByRole('link', { name: 'Ərazilər xəritəsi' })).not.toHaveAttribute('aria-current')
 
     await act(() => router.navigate(1))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ərazilər xəritəsi' })).toBeInTheDocument()
-    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Müdiriyyət' }))
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'İllər' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'İllik icmal 2026' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/2026')
   })
@@ -449,13 +449,13 @@ describe('«Ərazilər xəritəsi», a page of its own', () => {
     await userEvent.click(button)
     const menu = screen.getByRole('dialog', { name: 'Menyu' })
     expect(within(menu).getByRole('link', { name: 'Ərazilər xəritəsi' })).toHaveAttribute('aria-current', 'page')
-    expect(within(menu).getByRole('link', { name: 'Müdiriyyət' })).not.toHaveAttribute('aria-current')
+    expect(within(menu).getByRole('link', { name: 'İllər' })).not.toHaveAttribute('aria-current')
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Menyu' })).not.toBeInTheDocument()
     expect(button).toHaveFocus()
 
     await userEvent.click(button)
-    within(screen.getByRole('dialog', { name: 'Menyu' })).getByRole('link', { name: 'Müdiriyyət' }).focus()
+    within(screen.getByRole('dialog', { name: 'Menyu' })).getByRole('link', { name: 'İllər' }).focus()
     await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { level: 1, name: 'İllik icmal 2026' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/2026')

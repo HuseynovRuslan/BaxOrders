@@ -228,7 +228,7 @@
   .exec .x-rail-tip { transition: none; }
 }
 
-/* «Müdiriyyət»'s years on the folded rail: the tray unfolds by its height, slowly, and each year then comes in a moment
+/* «İllər»'s years on the folded rail: the tray unfolds by its height, slowly, and each year then comes in a moment
  * after the one above it, sliding down a little. Folding back is quicker. Sideways nothing is cut, so the tips show. */
 .exec .x-rail-years {
   display: grid;

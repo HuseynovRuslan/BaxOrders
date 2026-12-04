@@ -19,7 +19,7 @@ import { LocationPanel, statusWords, type PanelTab } from './LocationPanel'
 import { MapOverview } from './MapOverview'
 
 /*
- * «Ərazilər xəritəsi», a page of its own beside the overview and the year screens (no «Müdiriyyət» above it): the owner's
+ * «Ərazilər xəritəsi», a page of its own beside the overview and the year screens (no «İllər» above it): the owner's
  * location records as pins at their own coordinates — every one but a duplicate the owner had hidden
  * (data/locationVisibility) — and the chosen one's analysis on the right («Ərazi analitikası»). The year, the period, the comparison, the kind of order, the manager filter, the chosen location,
  * its tab and an opened month all live in the address, so a link opens the same view and Back undoes a step. A location

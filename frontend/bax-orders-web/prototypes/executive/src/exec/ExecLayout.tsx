@@ -11,13 +11,14 @@ import './exec.css'
 
 /*
  * The application's frame (Konsept A.3): a navy sidebar and the page, on every screen — the overview, the year screens
- * («Müdiriyyət»), the areas map and «Mallar». The year screens bring their own inner frame (`Shell`: its toolbar, its
- * page column and its footer) and their own look; this frame only puts the sidebar beside them. Their routes say so
- * with `handle: { frame: 'year' }`, and then the page column is theirs, outside the executive tokens. The sidebar folds
- * to a rail of icons on a desktop (remembered in this browser) and becomes a menu behind a button below 1280 px: the
- * year screens were laid out for the whole width, and beside a sidebar they keep enough of it only from there on (at
- * 1100 px their month figures would run into each other). On a phone (below 768 px) the sections are a dock at the
- * bottom of the screen, within the thumb's reach (owner, 2026-12-04), and the top bar keeps the name and the theme.
+ * («İllər»; «Müdiriyyət» until the owner renamed it, 2026-12-04), the areas map and «Mallar». The year screens bring
+ * their own inner frame (`Shell`: its toolbar, its page column and its footer) and their own look; this frame only puts
+ * the sidebar beside them. Their routes say so with `handle: { frame: 'year' }`, and then the page column is theirs,
+ * outside the executive tokens. The sidebar folds to a rail of icons on a desktop (remembered in this browser) and
+ * becomes a menu behind a button below 1280 px: the year screens were laid out for the whole width, and beside a
+ * sidebar they keep enough of it only from there on (at 1100 px their month figures would run into each other). On a
+ * phone (below 768 px) the sections are a dock at the bottom of the screen, within the thumb's reach (owner,
+ * 2026-12-04), and the top bar keeps the name and the theme.
  */
 
 /** Set on a route whose screens draw their own page column (the year screens' `Shell`). */
@@ -52,7 +53,7 @@ function useMedia(query: string): boolean {
   return matches
 }
 
-type Section = 'home' | 'management' | 'map' | 'products'
+type Section = 'home' | 'years' | 'map' | 'products'
 
 /** Where an address sits in the sidebar, and the year it is about (a year screen, a month, the analysis, «Mallar»). */
 export function placeOf(pathname: string): { section: Section | null; year: number | null } {
@@ -61,7 +62,7 @@ export function placeOf(pathname: string): { section: Section | null; year: numb
   if (first === 'xerite') return { section: 'map', year: null }
   const year = Number(first)
   if (!YEARS.includes(year)) return { section: null, year: null }
-  return { section: second === 'mallar' ? 'products' : 'management', year }
+  return { section: second === 'mallar' ? 'products' : 'years', year }
 }
 
 export function ExecLayout() {
@@ -186,7 +187,7 @@ function SidebarBody({ place, collapsed, onToggle, onNavigate }: {
             <NavRow to="/" label="Ümumi baxış" Icon={BarChart3} active={section === 'home'} current={pathname === '/' ? 'page' : undefined} collapsed={collapsed} onNavigate={onNavigate} />
           </li>
           <li>
-            <ManagementGroup listId={`${place}-years`} section={section} year={year} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />
+            <YearsGroup listId={`${place}-years`} section={section} year={year} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />
           </li>
           <li>
             <NavRow to="/xerite" label="Ərazilər xəritəsi" Icon={MapPinned} active={section === 'map'} current={section === 'map' ? 'page' : undefined} collapsed={collapsed} onNavigate={onNavigate} />
@@ -238,7 +239,7 @@ function SidebarBody({ place, collapsed, onToggle, onNavigate }: {
 
 /**
  * One top-level destination: the teal bar and the lit row mark the section the page belongs to. A section whose open
- * list already lights the page's own row (a year under «Müdiriyyət») keeps only its white name and teal icon, so one
+ * list already lights the page's own row (a year under «İllər») keeps only its white name and teal icon, so one
  * row is lit, not two.
  */
 /** A name beside the folded rail, under the pointer or the keyboard's focus: the rail's icons say what they are. */
@@ -313,13 +314,14 @@ function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onN
 }
 
 /**
- * «Müdiriyyət»: the year screens. The name opens the latest year; the chevron beside it — a control of its own — shows
- * or hides every year the data has, newest first, so a new year appears here by itself. On a year screen the list
- * opens and its year is lit; the year switch on the screen itself stays as it was. Folded to a rail, the icon itself
- * opens and closes the years (owner, 2026-12-04): they unfold slowly in a tray of their own under it, one after another.
- * One thing is lit: the year on screen while the tray is open, the icon while it is closed.
+ * «İllər» (owner, 2026-12-04; «Müdiriyyət» before): the year screens. The name opens the latest year; the chevron
+ * beside it — a control of its own — shows or hides every year the data has, newest first, so a new year appears here
+ * by itself. On a year screen the list opens and its year is lit; the year switch on the screen itself stays as it was.
+ * Folded to a rail, the icon itself opens and closes the years (owner, 2026-12-04): they unfold slowly in a tray of
+ * their own under it, one after another. One thing is lit: the year on screen while the tray is open, the icon while it
+ * is closed.
  */
-function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigate }: {
+function YearsGroup({ listId, section, year, pathname, collapsed, onNavigate }: {
   /** A fixed id, not useId(): a generated one here would renumber the ids of every screen drawn after the sidebar. */
   listId: string
   section: Section | null
@@ -328,7 +330,7 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
   collapsed: boolean
   onNavigate?: () => void
 }) {
-  const inside = section === 'management'
+  const inside = section === 'years'
   const [open, setOpen] = useState(inside)
   // Arriving on a year screen opens the list, so the year on screen is in sight.
   useEffect(() => {
@@ -341,7 +343,7 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
     <>
       <NavRow
         to={overviewLinks.year(latest)}
-        label="Müdiriyyət"
+        label="İllər"
         Icon={LayoutDashboard}
         active={inside}
         lit={inside && !open}
@@ -475,7 +477,7 @@ function ThemeSwitch({ compact, rail = false }: { compact: boolean; rail?: boole
 /**
  * The sections on a phone: a dock floating at the bottom, within the thumb's reach (owner, 2026-12-04, after a mobile
  * reference). The section the page belongs to is a teal capsule with its name; the others are icons, named for a
- * screen reader. «Müdiriyyət» opens the year on screen, or the latest one.
+ * screen reader. «İllər» opens the year on screen, or the latest one.
  */
 function Dock() {
   const { pathname } = useLocation()
@@ -483,7 +485,7 @@ function Dock() {
   const latest = latestYear()
   const items: { section: Section; to: string; label: string; Icon: LucideIcon }[] = [
     { section: 'home', to: '/', label: 'Ümumi baxış', Icon: BarChart3 },
-    { section: 'management', to: overviewLinks.year(year ?? latest), label: 'Müdiriyyət', Icon: LayoutDashboard },
+    { section: 'years', to: overviewLinks.year(year ?? latest), label: 'İllər', Icon: LayoutDashboard },
     { section: 'map', to: '/xerite', label: 'Xəritə', Icon: MapPinned },
     { section: 'products', to: overviewLinks.products(year ?? latest), label: 'Mallar', Icon: Package },
   ]
@@ -492,7 +494,7 @@ function Dock() {
       <ul className="x-dock pointer-events-auto flex items-center gap-1 rounded-full p-1.5">
         {items.map(({ section: place, to, label, Icon }) => {
           const here = section === place
-          const exact = place === 'management' ? pathname === to.split('?')[0] : here
+          const exact = place === 'years' ? pathname === to.split('?')[0] : here
           return (
             <li key={place}>
               <Link

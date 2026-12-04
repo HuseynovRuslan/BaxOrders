@@ -38,10 +38,10 @@ function phone() {
 describe('the folded rail', () => {
   const rail = () => screen.getByRole('complementary', { name: 'Əsas naviqasiya' })
 
-  it('opens and closes the years from «Müdiriyyət» itself, without leaving the page', async () => {
+  it('opens and closes the years from «İllər» itself, without leaving the page', async () => {
     window.localStorage.setItem('baxorders-sidebar', 'yığılıb')
     const router = await open('/', 'İdarəetmə mərkəzi')
-    const toggle = within(rail()).getByRole('button', { name: 'Müdiriyyət' })
+    const toggle = within(rail()).getByRole('button', { name: 'İllər' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(within(rail()).queryByRole('list', { name: 'İllər' })).not.toBeInTheDocument()
     await userEvent.click(toggle)
@@ -55,18 +55,18 @@ describe('the folded rail', () => {
     expect(within(rail()).queryByRole('list', { name: 'İllər' })).not.toBeInTheDocument()
   })
 
-  it('opens on a year screen and lights its year alone; closed, it lights «Müdiriyyət»; every icon is named beside the rail', async () => {
+  it('opens on a year screen and lights its year alone; closed, it lights «İllər»; every icon is named beside the rail', async () => {
     window.localStorage.setItem('baxorders-sidebar', 'yığılıb')
     await open('/2025', 'İllik icmal 2025')
     const lit = [...rail().querySelectorAll('a.bg-\\(--x-side-accent\\)')].map((element) => element.textContent)
     expect(lit).toEqual(['2025'])
     expect(within(rail()).getByRole('link', { name: '2025 · İllik icmal' })).toHaveAttribute('aria-current', 'page')
-    const toggle = within(rail()).getByRole('button', { name: 'Müdiriyyət' })
+    const toggle = within(rail()).getByRole('button', { name: 'İllər' })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(toggle).toHaveAttribute('aria-current', 'true')
     expect(toggle.className.split(' ')).not.toContain('bg-(--x-side-2)')
     const tips = [...rail().querySelectorAll('.x-rail-tip')].map((tip) => tip.textContent)
-    expect(tips).toEqual(['Ümumi baxış', 'Müdiriyyət', '2026 · İllik icmal', '2025 · İllik icmal', 'Ərazilər xəritəsi', 'Mallar', 'Paneli aç', expect.stringMatching(/ mövzu$/)])
+    expect(tips).toEqual(['Ümumi baxış', 'İllər', '2026 · İllik icmal', '2025 · İllik icmal', 'Ərazilər xəritəsi', 'Mallar', 'Paneli aç', expect.stringMatching(/ mövzu$/)])
     await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(toggle.className.split(' ')).toContain('bg-(--x-side-2)')
@@ -80,10 +80,10 @@ describe('the dock on a phone', () => {
     expect(screen.queryByRole('button', { name: 'Menyunu aç' })).not.toBeInTheDocument()
     const dock = screen.getAllByRole('navigation', { name: 'Bölmələr' }).find((nav) => nav.querySelector('.x-dock'))!
     // On a month the year's section is current, but not the page: the capsule says where, the link goes up to the year.
-    const here = within(dock).getByRole('link', { name: 'Müdiriyyət' })
+    const here = within(dock).getByRole('link', { name: 'İllər' })
     expect(here).toHaveAttribute('aria-current', 'true')
     expect(here).toHaveAttribute('href', '/2026')
-    expect(within(dock).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Ümumi baxış', 'Müdiriyyət', 'Xəritə', 'Mallar'])
+    expect(within(dock).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Ümumi baxış', 'İllər', 'Xəritə', 'Mallar'])
     await userEvent.click(within(dock).getByRole('link', { name: 'Mallar' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Mallar' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/2026/mallar')
