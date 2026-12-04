@@ -1,16 +1,17 @@
 import { useLocation, useSearchParams } from 'react-router'
 import {
-  approvalOf, figure, hasData, kindOptions, linesFor, outsideRequestsIn, quantityOf, resolvePeriod,
+  approvalOf, figure, hasData, kindOptions, linesFor, noComparison, outsideRequestsIn, quantityOf, resolvePeriod,
   type Basis, type Kind, type MonthTile, type Period, type QuantityFigure,
 } from '../data/analysis'
 import { categories, DATA_UPDATED_AT, linesById, monthsWithData, products, sites, TODAY, YEAR, type Line } from '../data/model'
+import { groupOfSite, presentGroups, readGroup, type SiteGroupId } from '../data/siteGroups'
 import { minus, moneyParts, monthName, monthRange, percent } from './format'
-import { paths, useComparison } from './links'
+import { paths, siteGroupParam, useComparison } from './links'
 import { packageWords } from '../ui/kinds'
 
 /*
  * The year as every year screen reads it: the order kind and the comparison from the address, and — on the year screen
- * — the Rəhbər's filters: a range of months, an object, a category at any of its three levels. Every figure is read
+ * — the Rəhbər's filters: a range of months, a group of objects, an object, a category at any of its three levels. Every figure is read
  * for that one scope, from `analysis` exactly: the months, the total, the changes, the cards. A comparison is always of
  * the same kind of order and the same scope. Approval stays the month's: one decision for all of its monthly orders,
  * whatever part of them a filter shows.
@@ -22,6 +23,7 @@ export const kindOrder: readonly Kind[] = ['monthly', 'outside', 'all']
 /** «… görə»: what a month's change is measured against, under each comparison choice. */
 export const basisReference: Record<Basis, string> = {
   previous: 'əvvəlki aya görə',
+  yoy: 'ötən ilin eyni ayına görə',
   avg3: 'əvvəlki 3 ayın ortalamasına görə',
   avg6: 'əvvəlki 6 ayın ortalamasına görə',
   all: 'bütün əvvəlki ayların ortalamasına görə',
@@ -34,9 +36,10 @@ const amountOf = (lines: readonly Line[]) => round2(lines.reduce((total, line) =
 
 /* ---- Scope and filters ------------------------------------------------------------------------------------------- */
 
-/** Where in the year a figure is read: one kind of order, optionally one object, one category (any level), one product. */
+/** Where in the year a figure is read: one kind of order, optionally one group of objects, one object, one category (any level), one product. */
 export interface YearScope {
   kind: Kind
+  groupId?: SiteGroupId
   siteId?: string
   categoryId?: string
   productId?: string
@@ -58,20 +61,22 @@ export interface YearFilters {
   group: Grouping
   from: number
   to: number
+  siteGroup?: SiteGroupId
   site?: string
   root?: string
   mid?: string
   leaf?: string
 }
 
-export const filterParams = { group: 'qrup', from: 'ay1', to: 'ay2', site: 'obyekt', root: 'ana', mid: 'orta', leaf: 'alt' } as const
+export const filterParams = { group: 'qrup', from: 'ay1', to: 'ay2', siteGroup: siteGroupParam, site: 'obyekt', root: 'ana', mid: 'orta', leaf: 'alt' } as const
 type FilterKey = keyof typeof filterParams
 
 const categoryAt = (id: string | null, level: number) => (id && categories.get(id)?.level === level ? id : undefined)
 
 /**
  * The filters from the address, made to hang together: a sub-category brings its parents with it, and a parent that
- * does not match it drops it — so the three levels are always one path, Ana → Orta → Alt.
+ * does not match it drops it — so the three levels are always one path, Ana → Orta → Alt. An object outside the chosen
+ * group drops too.
  */
 export function readFilters(params: URLSearchParams): YearFilters {
   const month = (value: string | null, fallback: number) => {
@@ -83,7 +88,9 @@ export function readFilters(params: URLSearchParams): YearFilters {
   if (from > to) [from, to] = [to, from]
   const asked = params.get(filterParams.group)
   const group = groupings.some((item) => item.value === asked) ? asked as Grouping : 'aylar'
-  const site = sites.has(params.get(filterParams.site) ?? '') ? params.get(filterParams.site)! : undefined
+  const siteGroup = readGroup(params.get(filterParams.siteGroup))
+  const asksSite = params.get(filterParams.site) ?? ''
+  const site = sites.has(asksSite) && (!siteGroup || groupOfSite(asksSite) === siteGroup) ? asksSite : undefined
   let root = categoryAt(params.get(filterParams.root), 1)
   let mid = categoryAt(params.get(filterParams.mid), 2)
   let leaf = categoryAt(params.get(filterParams.leaf), 3)
@@ -96,10 +103,10 @@ export function readFilters(params: URLSearchParams): YearFilters {
     const parent = categories.get(mid)!.parentId!
     if (root && root !== parent) { mid = undefined; leaf = undefined } else root = parent
   }
-  return { group, from, to, site, root, mid, leaf }
+  return { group, from, to, siteGroup, site, root, mid, leaf }
 }
 
-export const scopeOf = (filters: YearFilters, kind: Kind): YearScope => ({ kind, siteId: filters.site, categoryId: filters.leaf ?? filters.mid ?? filters.root })
+export const scopeOf = (filters: YearFilters, kind: Kind): YearScope => ({ kind, groupId: filters.siteGroup, siteId: filters.site, categoryId: filters.leaf ?? filters.mid ?? filters.root })
 
 const monthsBetween = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index)
 
@@ -110,7 +117,7 @@ const inCategory = (productId: string, categoryId: string) => {
 
 /** The month's outside-monthly requests in the scope — for a category, only the lines that belong to it. */
 export function scopeRequests(month: number, scope: YearScope) {
-  return outsideRequestsIn(month, scope.siteId)
+  return outsideRequestsIn(month, scope.siteId, scope.groupId)
     .map((request) => {
       if (!scope.categoryId) return request
       const lines = request.lineIds.map((id) => linesById.get(id)!).filter((line) => inCategory(line.productId, scope.categoryId!))
@@ -209,10 +216,10 @@ export function useYearReading() {
     scope,
     /** The months in the range, with data or not. */
     months,
-    /** An object or a category narrows the scope. */
-    scoped: Boolean(scope.siteId || scope.categoryId),
+    /** A group, an object or a category narrows the scope. */
+    scoped: Boolean(scope.groupId || scope.siteId || scope.categoryId),
     /** Any filter is on, the range included. */
-    filtered: Boolean(scope.siteId || scope.categoryId || filters.from !== 1 || filters.to !== 12),
+    filtered: Boolean(scope.groupId || scope.siteId || scope.categoryId || filters.from !== 1 || filters.to !== 12),
     /** The scope has orders in the range: without them the screen says so, rather than showing zeros. */
     hasOrders: withData.some((tile) => (tile.amount ?? 0) > 0),
     /** The range holds no month with data yet (November and December, today). */
@@ -243,8 +250,10 @@ export function useYearReading() {
       return query ? `${location.pathname}?${query}` : location.pathname
     },
     setFilters: write,
+    /** Another group (or every object): the chosen object stays only where it belongs to it. */
+    setSiteGroup: (id: SiteGroupId | null) => write({ siteGroup: id, ...(id && filters.site && groupOfSite(filters.site) !== id ? { site: null } : {}) }),
     /** Every filter chip off: the whole year, every object and category. The kind, the comparison and the grouping stay. */
-    resetFilters: () => write({ from: null, to: null, site: null, root: null, mid: null, leaf: null }),
+    resetFilters: () => write({ from: null, to: null, siteGroup: null, site: null, root: null, mid: null, leaf: null }),
   }
 }
 
@@ -261,8 +270,9 @@ const sumBy = (lines: readonly Line[], keyOf: (line: Line) => string) => {
 }
 
 /**
- * What each filter can be set to, given the others: the objects with orders in the chosen category, the categories
- * with orders at the chosen object, a middle level only under a chosen top one, a bottom level only under a middle one.
+ * What each filter can be set to, given the others: the groups of objects in their own order (each with what it comes to
+ * in the chosen category, the chosen object aside), the objects with orders in the chosen group and category, the categories
+ * with orders there, a middle level only under a chosen top one, a bottom level only under a middle one.
  */
 export function filterOptions(filters: YearFilters, kind: Kind) {
   const months = monthsBetween(filters.from, filters.to)
@@ -272,11 +282,15 @@ export function filterOptions(filters: YearFilters, kind: Kind) {
     return [...groups].map(([id, amount]) => ({ id, name: nameOf(id), amount: round2(amount) })).sort((left, right) => left.name.localeCompare(right.name, 'az'))
   }
   const categoryName = (id: string) => categories.get(id)!.name
+  const groupId = filters.siteGroup
+  const categoryId = filters.leaf ?? filters.mid ?? filters.root
+  const groupAmounts = presentGroups.length ? sumBy(linesIn({ kind, categoryId }), (line) => groupOfSite(line.siteId)) : new Map<string, number>()
   return {
-    sites: list(sumBy(linesIn({ kind, categoryId: filters.leaf ?? filters.mid ?? filters.root }), (line) => line.siteId), (id) => sites.get(id)!.name, filters.site),
-    roots: list(sumBy(linesIn({ kind, siteId: filters.site }), (line) => products.get(line.productId)!.rootId), categoryName, filters.root),
-    mids: filters.root ? list(sumBy(linesIn({ kind, siteId: filters.site, categoryId: filters.root }), (line) => products.get(line.productId)!.midId), categoryName, filters.mid) : [],
-    leaves: filters.mid ? list(sumBy(linesIn({ kind, siteId: filters.site, categoryId: filters.mid }), (line) => products.get(line.productId)!.leafId), categoryName, filters.leaf) : [],
+    siteGroups: presentGroups.map((group): Option => ({ id: group.id, name: group.name, amount: round2(groupAmounts.get(group.id) ?? 0) })),
+    sites: list(sumBy(linesIn({ kind, groupId, categoryId }), (line) => line.siteId), (id) => sites.get(id)!.name, filters.site),
+    roots: list(sumBy(linesIn({ kind, groupId, siteId: filters.site }), (line) => products.get(line.productId)!.rootId), categoryName, filters.root),
+    mids: filters.root ? list(sumBy(linesIn({ kind, groupId, siteId: filters.site, categoryId: filters.root }), (line) => products.get(line.productId)!.midId), categoryName, filters.mid) : [],
+    leaves: filters.mid ? list(sumBy(linesIn({ kind, groupId, siteId: filters.site, categoryId: filters.mid }), (line) => products.get(line.productId)!.leafId), categoryName, filters.leaf) : [],
   }
 }
 
@@ -351,7 +365,7 @@ export type Change =
 export function changeOf(tile: MonthTile): Change {
   const period = tile.period
   if (tile.state === 'data' && !tile.amount) return { kind: 'none', text: 'sifariş yoxdur', detail: 'Bu ay seçilmiş filtrdə sifariş yoxdur.' }
-  if (!period || period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: 'Müqayisə üçün əvvəlki ay yoxdur.' }
+  if (!period || period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: `${period ? noComparison(period) : 'Müqayisə üçün əvvəlki ay yoxdur'}.` }
   if (period.incomplete) {
     return { kind: 'none', text: 'məlumat azdır', detail: `Müqayisə üçün məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.` }
   }
@@ -363,7 +377,7 @@ export function changeOf(tile: MonthTile): Change {
 /** The same rules for a figure of one part of a month. */
 function changeOfFigure(f: ReturnType<typeof figure>, period: Period): Change {
   if (!f.current) return { kind: 'none', text: 'sifariş yoxdur', detail: 'Son ayda seçilmiş filtrdə sifariş yoxdur.' }
-  if (period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: 'Müqayisə üçün əvvəlki ay yoxdur.' }
+  if (period.unavailable) return { kind: 'none', text: 'müqayisə yoxdur', detail: `${noComparison(period)}.` }
   if (period.incomplete) {
     return { kind: 'none', text: 'məlumat azdır', detail: `Müqayisə üçün məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.` }
   }

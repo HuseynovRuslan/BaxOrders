@@ -3,9 +3,11 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { Building2, FileText, MapPin } from 'lucide-react'
 import { compareProduct, hasData, isValidMonth, productBySite, productBySupplier, type Period, type ProductComparison, type ProductSiteRow, type ProductSupplierRow } from '../data/analysis'
 import { allOrders, categories, products, sites, YEAR, type Product } from '../data/model'
+import { groupName } from '../data/siteGroups'
 import { direction, exactMoney, minus, monthName, percent, price, quantity, quantityParts, signedMoney } from '../lib/format'
 import { paths, useComparison } from '../lib/links'
 import { trailFor } from '../lib/trail'
+import { GroupBadge } from '../ui/GroupBadge'
 import { KindBadge } from '../ui/kinds'
 import { Breadcrumbs, ComparisonSelect, Delta, Money, NewTag, Notice, PageTitle, ViewTabs } from '../ui/parts'
 import { NotFound } from './NotFound'
@@ -30,12 +32,14 @@ export function ProductPage() {
   if (year !== YEAR || !isValidMonth(month) || !hasData(month) || !product || (siteId && !site)) return <NotFound />
 
   const { period, basis, setBasis, kind, link } = comparison
-  const result = compareProduct(month, period, kind, product.id, siteId)
+  // One object is already narrower than any group.
+  const groupId = siteId ? undefined : comparison.groupId
+  const result = compareProduct(month, period, kind, product.id, siteId, undefined, groupId)
   const view = search.get(viewParam)
   const bySite = !siteId && view === 'obyektler'
   const bySupplier = view === 'sirketler'
-  const siteRows = siteId ? [] : productBySite(month, period, kind, product.id)
-  const supplierRows = productBySupplier(month, period, kind, product.id, siteId)
+  const siteRows = siteId ? [] : productBySite(month, period, kind, product.id, groupId)
+  const supplierRows = productBySupplier(month, period, kind, product.id, siteId, groupId)
   const here = paths.product(YEAR, month, product.id, siteId)
 
   return (
@@ -52,9 +56,10 @@ export function ProductPage() {
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-paper px-2.5 py-1 text-sm text-ink-2 ring-1 ring-line">
             <MapPin aria-hidden="true" className="size-4 text-sea" />
             Yalnız {site.name}
-            <Link to={link(paths.product(YEAR, month, product.id))} className="font-semibold text-sea underline-offset-4 hover:underline">bütün obyektlər üzrə bax</Link>
+            <Link to={link(paths.product(YEAR, month, product.id))} className="font-semibold text-sea underline-offset-4 hover:underline">{comparison.groupId ? `«${groupName(comparison.groupId)}» qrupu` : 'bütün obyektlər'} üzrə bax</Link>
           </span>
         )}
+        {groupId && <GroupBadge id={groupId} everyObject={link(here, { [viewParam]: view ?? '' }, { everyObject: true })} />}
         {site && allOrders.has(`${site.id}-${month}`) && (
           <Link to={link(paths.order(YEAR, month, site.id))} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line bg-paper px-3 text-sm font-semibold text-ink hover:border-sea hover:text-sea">
             <FileText aria-hidden="true" className="size-4" />Sifarişi aç
@@ -116,7 +121,7 @@ function Overview({ result, month, period, product, siteRows, supplierRows, onSi
 }) {
   const verdict = explain(result, period)
   const unit = result.current.units[0] ?? result.comparison?.units[0] ?? product.unit
-  const columnLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : 'Əvvəlki ay'
+  const columnLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : period.basis === 'yoy' ? 'Ötən ilin eyni ayı' : 'Əvvəlki ay'
   const contributors = siteRows.filter((row) => (row.comparison.deltaAmount ?? 0) !== 0).slice(0, 3)
 
   return (
@@ -449,7 +454,7 @@ function SplitTable({ label, nameHeader, intro, rows, total, month, period, prod
   period: Period
   product: Product
 }) {
-  const compareLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : 'Əvvəlki ay'
+  const compareLabel = period.isAverage ? 'Müqayisə (aylıq orta)' : period.basis === 'yoy' ? 'Ötən ilin eyni ayı' : 'Əvvəlki ay'
   const columns = 'lg:grid-cols-[minmax(12rem,1fr)_13rem_13rem_11rem]'
   return (
     <section aria-label={label} className="rounded-lg border border-line bg-paper">

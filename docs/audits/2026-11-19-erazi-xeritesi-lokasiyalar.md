@@ -115,8 +115,10 @@ Onların məbləği xəritə səhifəsinin icmalında «Xəritəyə bağlanmayan
   nöqtə istədi** (`docs/BaxOrders_Map_UI_Fixes_2026_11_19.txt`, Fix 2). Bax: bölmə 5.
 - **DUP-02**: yalnız LOC-0026-da var; bu ixracda qrupun ikinci qeydi yoxdur. Qrupun hələ lazım olub-olmadığını sahib
   deyə bilər.
-- **Rəhbər adının yazılışı**: LOC-0008-də «Rəhman Quliyev», digər 19 qeyddə «Quliyev Rəhman». Eyni şəxsdirsə,
-  mənbədə düzəldilməlidir; indi «Ərazi rəhbəri» filtrində iki ayrı ad kimi görünür (proqram adları birləşdirmir).
+- **Rəhbər adının yazılışı**: LOC-0008-də «Rəhman Quliyev», digər 19 qeyddə «Quliyev Rəhman». **Sahib 2 dekabr 2026-da
+  bunun eyni şəxs olduğunu təsdiqlədi.** Xəritədə və «Ərazi rəhbəri» filtrində «Quliyev Rəhman» göstərilir
+  (`areaLocations.ts`, `MANAGER_SPELLINGS`, bir sətir); `areaLocations.json` dəyişmir. Mənbədə də düzəldilsə, sətir artıq
+  lazım olmayacaq. «Pur-Rza Rəhman» başqa addır, ona toxunulmur.
 - **Yaxın nöqtələr**: LOC-0011 Niyazi parkı və LOC-0016 Prezident Aparatı ~28 m; LOC-0004 və LOC-0019 ~89 m.
   Uzaq miqyasda bir dairədə toplanırlar; dairəyə klik yaxınlaşdırır, yaxınlaşdırmaq mümkün olmayanda (və ya sağ
   klikdə) qeydləri seçmək üçün siyahı açır.
@@ -181,3 +183,52 @@ CB-41 … CB-43 və NM-18 kimi yazılıb.
   - Ona görə LOC-0002 və LOC-0018-in panelində «…cari sifariş məlumatında yoxdur» yazılır, xəritənin icmalı da bunu qeyd edir. Məbləğ göstərilmir.
   - Birləşdirilmiş Excel yüklənəndə bu öz-özünə düzəlir. Sahib Excel-də «MDU»-nu artıq «Moskva Dövlət Universiteti» ilə əvəz edib (v12, 24 noyabr).
   - LOC-0031 dərhal işləyir, çünki «Bibiheybət» cari məlumatda var.
+
+## 7. Uyğunlaşdırma faylının cavabları (30 noyabr 2026)
+
+v4 Excel yüklənəndən sonra 27 nöqtədə məbləğ yox idi. Onlar `Xerite_uygunlasdirma_2026-11-30.xlsx` faylı ilə
+soruşuldu; fayl cavablarla qayıtdı. Cavablar `docs/business-decisions.md`-də CB-45 … CB-47 kimi yazılıb.
+
+- **CB-45:** 7 namizədin hamısına «Hə». `FINANCE_LINK_CANDIDATES` boşdur.
+- **CB-46:** v4-ün gətirdiyi 15 obyekt, adı eyni və ya yaxın olan nöqtənin yanında: hamısına «Hə».
+- **CB-47:** adı fərqli olan 3 cavab: LOC-0008 Yasamal parkı → Azərsu, LOC-0027 Bayıl — Su İdmanı Federasiyası → EXPO,
+  LOC-0044 Fikrət Əmirov → Hökümət evi və ətrafı parklar.
+- **Açıq qalır (2):**
+  - LOC-0010 Müasir İncəsənət Muzeyi: cavabda muzeyin öz adı yazılıb, Excel-də belə obyekt yoxdur;
+  - LOC-0045 APİ parkı: cavab yoxdur (2 dekabrda cavablandı, bölmə 9).
+- **Nöqtəsi olmayan obyektlər:** 16 obyekt qalır. Faylın 2-ci vərəqində yalnız rəhbərlərin adları yazılıb, cavab və
+  koordinat yoxdur. Nöqtə yalnız lokasiya faylının yeni ixracı ilə əlavə olunur.
+- **Yeni saylar:**
+  - bağlantılar 20-dən 45-ə qalxır, namizəd yoxdur;
+  - xəritədə məbləğsiz nöqtə 27-dən 2-yə enir;
+  - hər nöqtənin öz obyekti var: iki nöqtə bir obyekti bölüşmür.
+- **v6 Excel (1 dekabr 2026):** «Müasir İncəsənət Muzeyi» obyekti əlavə olunub (2023-cü ilin mayından). LOC-0010 eyni adla
+  bağlandı: 46 bağlantı, məbləğsiz yalnız LOC-0045 APİ parkı qalır. «Təmir Tikinti» Excel-də «Təmir Tikinti (Bitkilərə
+  qulluq)» adlanır; onun nöqtəsi yoxdur.
+
+## 8. Təsdiqlənən koordinatlar (2 dekabr 2026)
+
+Mənbənin yoxlanılmasını istədiyi və xəritədə göstərilən 6 nöqtənin hamısını sahib yerində təsdiqlədi:
+
+| Lokasiya | Ad | Mənbədəki status | Koordinat |
+| --- | --- | --- | --- |
+| LOC-0009 | FOND | NEEDS_REVIEW | 40.36247634887695, 49.83240127563477 |
+| LOC-0018 | Bibiheybət məscidi | NEEDS_REVIEW | 40.3085823059082, 49.82028198242188 |
+| LOC-0020 | Vətəndaş Qəbulu Mərkəzi | POSSIBLE_DUPLICATE (DUP-01) | 40.413206, 49.8546377 |
+| LOC-0026 | Bakı Konqres Mərkəzi | POSSIBLE_DUPLICATE (DUP-02, ikinci qeyd yoxdur) | 40.39465713500977, 49.86241149902344 |
+| LOC-0031 | Bibiheybət qəsəbəsi | NEEDS_REVIEW | 40.30652618408203, 49.82207107543945 |
+| LOC-0047 | ADNSU | NEEDS_REVIEW | 40.37854807, 49.8485931 |
+
+- **Harada yazılıb:** `prototypes/executive/src/data/locationConfirmations.ts`, hər nöqtəyə bir sətir. Sətri silsəniz, «!» geri qayıdır.
+- **Nə dəyişir:** «!» və status yazısı nöqtədə, siyahıda və panelin başında göstərilmir; «Yoxlanılmalı» sayı 6-dan 0-a enir;
+  yoxlanılası nöqtə olmayanda «Koordinat yoxlanılmalı» izahı xəritənin altında göstərilmir. «Qeyd və mənbə» hissəsində
+  mənbənin statusu və sahibin təsdiqi yanaşı qalır.
+- **Nə dəyişmir:** `areaLocations.json` (statuslar, koordinatlar, LOC-0014 qeydi) və maliyyə bağlantıları.
+- **Sətir yalnız** koordinat eyni qaldıqca və qrupun başqa qeydi xəritədə göstərilmədikcə tətbiq olunur.
+
+## 9. «Hökümət evi və ətrafı parklar» (2 dekabr 2026)
+
+- Sahibin cavabı (CB-48): LOC-0044 Fikrət Əmirov və LOC-0045 APİ parkı — hər ikisi «Hökümət evi və ətrafı parklar»dır. Anbarları
+  birdir, anbar meneceri sifarişi bu adla yazır.
+- **Yeni saylar:** 47 bağlantı, məbləğsiz nöqtə qalmır. Bölmə 7-dəki «iki nöqtə bir obyekti bölüşmür» artıq bu cütə aid deyil.
+- Obyektin məbləği hər iki nöqtədə tam göstərilir, aralarında bölünmür və cəmlərdə bir dəfə sayılır. Panel bunu yazır.

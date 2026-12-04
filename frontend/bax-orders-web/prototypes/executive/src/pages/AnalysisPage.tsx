@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { approvalDrift, approvalOf } from '../data/analysis'
 import { LAST_MONTH_WITH_DATA, monthsWithData, TODAY, YEAR, YEARS } from '../data/model'
+import { presentGroups } from '../data/siteGroups'
 import { money, moneyParts, monthDative, monthName, monthNames, monthRange, monthYear, percent, price, quantity, quantityParts, signedMoney } from '../lib/format'
 import {
   categoryDim, cellOf, computePivot, dimLabels, dimOrder, dimSingular, facetOptions, foldColumns, labelOf, presetMatches, presets,
@@ -91,6 +92,7 @@ export function AnalysisPage() {
 /* ---- Filters ------------------------------------------------------------------------------------------------------------ */
 
 const facetMeta: readonly { key: FacetKey; label: string; one: string; dim: Dim; empty: string }[] = [
+  ...(presentGroups.length ? [{ key: 'groups' as const, label: 'Obyekt qrupu', one: 'Qrup', dim: 'qrup' as const, empty: 'Qrup yoxdur.' }] : []),
   { key: 'sites', label: 'Obyektlər', one: 'Obyekt', dim: 'obyekt', empty: 'Bu filtrlərdə obyekt yoxdur.' },
   { key: 'suppliers', label: 'Şirkətlər', one: 'Şirkət', dim: 'sirket', empty: 'Bu filtrlərdə şirkət yoxdur.' },
   { key: 'roots', label: 'Ana kateqoriya', one: 'Ana', dim: 'ana', empty: 'Bu filtrlərdə kateqoriya yoxdur.' },
@@ -101,7 +103,7 @@ const facetMeta: readonly { key: FacetKey; label: string; one: string; dim: Dim;
 
 /**
  * The filters behind one button, closed when the page opens (owner, 2026-11-20: the chart and the table come first):
- * the period and six lists, each a search and ticks, each choice with what it amounts to under the other filters.
+ * the period and up to seven lists, each a search and ticks, each choice with what it amounts to under the other filters.
  * Beside the button, what is chosen as chips, each with its own ×, and one reset for all of them — or, with nothing
  * chosen, what the figures cover.
  */
@@ -469,7 +471,7 @@ const segment = (active: boolean) =>
 
 /* ---- The figures above the result ------------------------------------------------------------------------------------- */
 
-const countWords: Record<Dim, string> = { ay: 'ay', obyekt: 'obyekt', sirket: 'şirkət', ana: 'ana kateqoriya', orta: 'orta kateqoriya', alt: 'alt kateqoriya', mehsul: 'məhsul' }
+const countWords: Record<Dim, string> = { ay: 'ay', qrup: 'qrup', obyekt: 'obyekt', sirket: 'şirkət', ana: 'ana kateqoriya', orta: 'orta kateqoriya', alt: 'alt kateqoriya', mehsul: 'məhsul' }
 
 function Summary({ pivot, reading, period }: { pivot: Pivot; reading: AnalysisReading; period: string }) {
   const { analysis, kind, basis } = reading
@@ -1408,7 +1410,7 @@ function Notes({ pivot, reading }: { pivot: Pivot; reading: AnalysisReading }) {
       {pivot.rows.length > 0 && (
         <li>
           {analysis.rows === 'ay'
-            ? `Hər ay ${basisReference[basis]} müqayisə olunur, yalnız seçilmiş dövrün ayları ilə.`
+            ? basis === 'yoy' ? 'Hər ay ötən ilin eyni ayı ilə müqayisə olunur.' : `Hər ay ${basisReference[basis]} müqayisə olunur, yalnız seçilmiş dövrün ayları ilə.`
             : pivot.comparisonLabel
               ? `Fərq: ${pivot.latest ? monthName(pivot.latest) : 'son ay'}, müqayisə: ${pivot.comparisonLabel}.`
               : 'Fərq: seçilmiş dövrdə müqayisə üçün əvvəlki ay yoxdur.'}{' '}

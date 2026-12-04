@@ -38,7 +38,8 @@ export const FINANCE_LINKS: Readonly<Record<string, FinanceLink>> = {
   // The owner's answers on the merged 2022–2026 workbook (2026-11-24). «Moskva Dövlət Universiteti» is the full name the
   // owner writes in place of «MDU»: the current figures have neither name, and the link works once that workbook is in.
   'LOC-0002': { siteId: 'moskva-dovlet-universiteti', sourceName: 'Moskva Dövlət Universiteti', basis: 'business', ref: 'CB-41' },
-  'LOC-0031': { siteId: 'bibiheybet', sourceName: 'Bibiheybət', basis: 'business', ref: 'CB-43' },
+  // «Bibiheybət» (CB-43) is written «Bibiheybət Qəsəbəsi» from the 2022–2026 workbook v4 on: one object, renamed (CB-44).
+  'LOC-0031': { siteId: 'bibiheybet-qesebesi', sourceName: 'Bibiheybət Qəsəbəsi', basis: 'business', ref: 'CB-44' },
   // Accepted from the data (DB-04: the short and the long name are one object; still active after the corrected
   // workbook, result B), not said by the owner.
   'LOC-0035': { siteId: 'xetai', sourceName: 'Xətai', basis: 'data', ref: 'DB-04' },
@@ -56,11 +57,44 @@ export const FINANCE_LINKS: Readonly<Record<string, FinanceLink>> = {
   'LOC-0048': { siteId: 'idea', sourceName: 'İDEA', basis: 'same-name', ref: 'CB-38' },
   // A separate object from «Bibiheybət» (CB-43). The merged 2022–2026 workbook has it, the current figures do not.
   'LOC-0018': { siteId: 'bibiheybet-mescidi', sourceName: 'Bibiheybət məscidi', basis: 'same-name', ref: 'CB-43' },
+  // The answers in the returned matching workbook (2026-11-30). CB-45: «Hə» on the seven candidates kept below until then.
+  'LOC-0039': { siteId: 'nerimanov-heykeli', sourceName: 'Nərimanov Heykəli', basis: 'business', ref: 'CB-45' },
+  'LOC-0042': { siteId: 'milli-konservatoriya-qarsisi', sourceName: 'Milli Konservatoriya qarşısı', basis: 'business', ref: 'CB-45' },
+  'LOC-0036': { siteId: 'axundov', sourceName: 'Axundov', basis: 'business', ref: 'CB-45' },
+  'LOC-0043': { siteId: 'space-tv-qarsisi', sourceName: 'Space Tv qarşısı', basis: 'business', ref: 'CB-45' },
+  'LOC-0022': { siteId: 'qala-baza', sourceName: 'Qala baza', basis: 'business', ref: 'CB-45' },
+  'LOC-0030': { siteId: 'qafur-memmedov', sourceName: 'Qafur Məmmədov', basis: 'business', ref: 'CB-45' },
+  'LOC-0041': { siteId: 'dede-qorqud', sourceName: 'Dədə Qorqud', basis: 'business', ref: 'CB-45' },
+  // CB-46: «Hə» on the objects that the 2022–2026 workbook v4 brought, each beside the record with the same or a close name.
+  'LOC-0009': { siteId: 'fond', sourceName: 'Fond', basis: 'business', ref: 'CB-46' },
+  'LOC-0017': { siteId: 'ulduz-qonaq-evi', sourceName: 'Ulduz qonaq evi', basis: 'business', ref: 'CB-46' },
+  'LOC-0001': { siteId: 'izmir', sourceName: 'İzmir', basis: 'business', ref: 'CB-46' },
+  'LOC-0003': { siteId: 'qubernator', sourceName: 'Qubernator', basis: 'business', ref: 'CB-46' },
+  'LOC-0004': { siteId: 'selale', sourceName: 'Şəlalə', basis: 'business', ref: 'CB-46' },
+  'LOC-0005': { siteId: 'dagustu', sourceName: 'Dağüstü', basis: 'business', ref: 'CB-46' },
+  'LOC-0006': { siteId: 'filarmoniya', sourceName: 'Filarmoniya', basis: 'business', ref: 'CB-46' },
+  'LOC-0007': { siteId: 'ataturk', sourceName: 'Atatürk', basis: 'business', ref: 'CB-46' },
+  'LOC-0011': { siteId: 'niyazi', sourceName: 'Niyazi', basis: 'business', ref: 'CB-46' },
+  'LOC-0012': { siteId: '1-ci-fexri-xiyaban', sourceName: '1-ci Fəxri xiyaban', basis: 'business', ref: 'CB-46' },
+  'LOC-0013': { siteId: '2-ci-fexri-xiyaban', sourceName: '2-ci Fəxri xiyaban', basis: 'business', ref: 'CB-46' },
+  'LOC-0016': { siteId: 'prezident-aparati-heyeti', sourceName: 'Prezident aparatı həyəti', basis: 'business', ref: 'CB-46' },
+  'LOC-0019': { siteId: 'nazirler-kabineti-heyeti', sourceName: 'Nazirlər kabineti həyəti', basis: 'business', ref: 'CB-46' },
+  'LOC-0015': { siteId: 'nazirler-kabinetinin-avto-dayanacagi', sourceName: 'Nazirlər kabinetinin avto dayanacağı', basis: 'business', ref: 'CB-46' },
+  'LOC-0020': { siteId: 'vetendas-qebulu-merkezi', sourceName: 'Vətəndaş Qəbulu Mərkəzi', basis: 'business', ref: 'CB-46' },
+  // CB-47: the object each of these records' money is written under, named in the answer although the names differ.
+  'LOC-0008': { siteId: 'azersu', sourceName: 'Azərsu', basis: 'business', ref: 'CB-47' },
+  'LOC-0027': { siteId: 'expo', sourceName: 'EXPO', basis: 'business', ref: 'CB-47' },
+  'LOC-0044': { siteId: 'hokumet-evi-ve-etrafi-parklar', sourceName: 'Hökümət evi və ətrafı parklar', basis: 'business', ref: 'CB-47' },
+  // CB-48: one warehouse serves «Fikrət Əmirov» and «APİ parkı», and its orders are all written under this one object.
+  'LOC-0045': { siteId: 'hokumet-evi-ve-etrafi-parklar', sourceName: 'Hökümət evi və ətrafı parklar', basis: 'business', ref: 'CB-48' },
+  // The answer named the museum itself (CB-47); the workbook's v6 brought the object under the record's very name.
+  'LOC-0010': { siteId: 'muasir-incesenet-muzeyi', sourceName: 'Müasir İncəsənət Muzeyi', basis: 'same-name', ref: 'CB-47' },
 }
 
 /**
  * Pairs that look alike but are NOT confirmed — kept apart until the owner answers. They show no money; the panel names
  * the candidate so the owner can confirm or reject it. Several pins on one candidate would need the owner to say which.
+ * Empty since 2026-11-30: the seven that were here were confirmed (CB-45) and moved to `FINANCE_LINKS`.
  */
 export interface FinanceLinkCandidate {
   siteId: string
@@ -69,12 +103,4 @@ export interface FinanceLinkCandidate {
   question: string
 }
 
-export const FINANCE_LINK_CANDIDATES: Readonly<Record<string, FinanceLinkCandidate>> = {
-  'LOC-0039': { siteId: 'nerimanov-heykeli', sourceName: 'Nərimanov Heykəli', question: 'CB-03 adı «Nərimanov heykəli» təsdiqləyir; lokasiya «Nərimanov heykəli parkı» adlanır — eyni obyektdirmi?' },
-  'LOC-0042': { siteId: 'milli-konservatoriya-qarsisi', sourceName: 'Milli Konservatoriya qarşısı', question: 'CB-04 adı «Milli Konservatoriya qarşısı» təsdiqləyir; lokasiya «Konservatoriya parkı» adlanır — eyni obyektdirmi?' },
-  'LOC-0030': { siteId: 'qafur-memmedov', sourceName: 'Qafur Məmmədov', question: 'DB-04 ilk Excel-də «Qafur Məmmədov parkı»nı «Qafur Məmmədov» ilə bir obyekt saymışdı, amma düzəldilmiş Excel-də uzun ad yoxdur (nəticə C, yalnız tarixi) və CB-38 adı «Qafur Məmmədov» kimi saxlayır — lokasiya «Qafur Məmmədov parkı» eyni obyektdirmi?' },
-  'LOC-0036': { siteId: 'axundov', sourceName: 'Axundov', question: 'Excel-də «Axundov» (CB-38), lokasiyada «Axundov bağı» — eyni obyektdirmi?' },
-  'LOC-0041': { siteId: 'dede-qorqud', sourceName: 'Dədə Qorqud', question: 'Excel-də «Dədə Qorqud», lokasiyada «Dədə Qorqud parkı» — eyni obyektdirmi?' },
-  'LOC-0043': { siteId: 'space-tv-qarsisi', sourceName: 'Space Tv qarşısı', question: 'Excel-də «Space Tv qarşısı» (CB-38), lokasiyada «Space park» — eyni obyektdirmi?' },
-  'LOC-0022': { siteId: 'qala-baza', sourceName: 'Qala baza', question: 'Excel-də «Qala baza» (CB-39: həm obyekt, həm təchizatçı), lokasiyada «Qala anbarı» — eyni yerdirmi?' },
-}
+export const FINANCE_LINK_CANDIDATES: Readonly<Record<string, FinanceLinkCandidate>> = {}

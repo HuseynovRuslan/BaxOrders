@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router'
 import {
   BarChart3, ChevronDown, ChevronsLeft, ChevronsRight, LayoutDashboard, MapPinned, Menu, Moon, Package, Sun, X, type LucideIcon,
@@ -14,9 +14,10 @@ import './exec.css'
  * («Müdiriyyət»), the areas map and «Mallar». The year screens bring their own inner frame (`Shell`: its toolbar, its
  * page column and its footer) and their own look; this frame only puts the sidebar beside them. Their routes say so
  * with `handle: { frame: 'year' }`, and then the page column is theirs, outside the executive tokens. The sidebar folds
- * to its icons on a desktop (remembered in this browser) and becomes a menu behind a button below 1280 px: the year
- * screens were laid out for the whole width, and beside a sidebar they keep enough of it only from there on (at 1100 px
- * their month figures would run into each other).
+ * to a rail of icons on a desktop (remembered in this browser) and becomes a menu behind a button below 1280 px: the
+ * year screens were laid out for the whole width, and beside a sidebar they keep enough of it only from there on (at
+ * 1100 px their month figures would run into each other). On a phone (below 768 px) the sections are a dock at the
+ * bottom of the screen, within the thumb's reach (owner, 2026-12-04), and the top bar keeps the name and the theme.
  */
 
 /** Set on a route whose screens draw their own page column (the year screens' `Shell`). */
@@ -32,6 +33,23 @@ function readCollapsed(): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Whether a media query holds, following it as the window changes. Without `matchMedia` (the tests' document) it is
+ * false, so what only a phone shows is not drawn there.
+ */
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false)
+  useEffect(() => {
+    const media = window.matchMedia?.(query)
+    if (!media) return
+    const follow = () => setMatches(media.matches)
+    follow()
+    media.addEventListener('change', follow)
+    return () => media.removeEventListener('change', follow)
+  }, [query])
+  return matches
 }
 
 type Section = 'home' | 'management' | 'map' | 'products'
@@ -51,6 +69,7 @@ export function ExecLayout() {
   const yearFrame = useMatches().some((match) => (match.handle as FrameHandle | undefined)?.frame === 'year')
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [menuOpen, setMenuOpen] = useState(false)
+  const phone = useMedia('(max-width: 767.98px)')
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeMenu = useCallback(() => { setMenuOpen(false); menuButton.current?.focus() }, [])
 
@@ -94,7 +113,7 @@ export function ExecLayout() {
         {/* Below 1280 px: a top bar, and the same sidebar as a menu over the page. */}
         <div className="sticky top-0 z-[900] flex h-14 items-center justify-between gap-3 border-b border-(--x-side-line) bg-(--x-side) px-4 text-(--x-side-ink) xl:hidden">
           <Brand />
-          <button
+          {phone ? <ThemeSwitch compact /> : <button
             ref={menuButton}
             type="button"
             aria-expanded={menuOpen}
@@ -104,12 +123,14 @@ export function ExecLayout() {
           >
             <Menu aria-hidden="true" className="size-5" />
             <span className="sr-only">Menyunu aç</span>
-          </button>
+          </button>}
         </div>
-        {menuOpen && <MobileMenu onClose={closeMenu} />}
+        {menuOpen && !phone && <MobileMenu onClose={closeMenu} />}
+        {phone && <Dock />}
       </div>
 
-      <div className="app-canvas min-w-0 flex-1">
+      {/* On a phone the page ends above the dock, so its last line is never under it. */}
+      <div className={`app-canvas min-w-0 flex-1${phone ? ' pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]' : ''}`}>
         {yearFrame ? <Outlet /> : (
           <main id="main" className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-14 pt-5 sm:px-6 lg:px-8 lg:pt-7">
             <Outlet />
@@ -157,7 +178,9 @@ function SidebarBody({ place, collapsed, onToggle, onNavigate }: {
         <Brand compact={collapsed} />
       </div>
       <div aria-hidden="true" className="mx-2 mb-4 mt-5 border-t border-(--x-side-line)" />
-      <nav aria-label="Bölmələr" className="min-h-0 overflow-y-auto">
+      {/* Folded, the list is short and shows each name in a tip beside the rail, so it does not scroll (a scrolling box
+          would cut the tips off). */}
+      <nav aria-label="Bölmələr" className={collapsed ? '' : 'min-h-0 overflow-y-auto'}>
         <ul className="flex flex-col gap-1">
           <li>
             <NavRow to="/" label="Ümumi baxış" Icon={BarChart3} active={section === 'home'} current={pathname === '/' ? 'page' : undefined} collapsed={collapsed} onNavigate={onNavigate} />
@@ -183,19 +206,31 @@ function SidebarBody({ place, collapsed, onToggle, onNavigate }: {
         </ul>
       </nav>
 
-      <div className="mt-auto flex flex-col gap-3 pt-4">
-        {onToggle && (
+      <div className={`mt-auto flex flex-col pt-4 ${collapsed ? 'items-center gap-2' : 'gap-3'}`}>
+        {onToggle && (collapsed ? (
+          <span className="group relative">
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label="Paneli aç"
+              className="grid size-11 place-items-center rounded-xl text-(--x-side-muted) transition-colors hover:bg-(--x-side-2)/70 hover:text-white"
+            >
+              <ChevronsRight aria-hidden="true" className="size-5" />
+            </button>
+            <RailTip>Paneli aç</RailTip>
+          </span>
+        ) : (
           <button
             type="button"
             onClick={onToggle}
-            aria-label={collapsed ? 'Paneli aç' : 'Paneli yığ'}
-            title={collapsed ? 'Paneli aç' : 'Paneli yığ'}
-            className={`flex min-h-10 items-center gap-2 rounded-[10px] text-sm font-semibold text-(--x-side-muted) hover:bg-(--x-side-2)/60 hover:text-white ${collapsed ? 'justify-center' : 'px-3'}`}
+            aria-label="Paneli yığ"
+            title="Paneli yığ"
+            className="flex min-h-10 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold text-(--x-side-muted) hover:bg-(--x-side-2)/60 hover:text-white"
           >
-            {collapsed ? <ChevronsRight aria-hidden="true" className="size-5" /> : <><ChevronsLeft aria-hidden="true" className="size-5" />Paneli yığ</>}
+            <ChevronsLeft aria-hidden="true" className="size-5" />Paneli yığ
           </button>
-        )}
-        <ThemeSwitch compact={collapsed} />
+        ))}
+        <ThemeSwitch compact={collapsed} rail={collapsed} />
       </div>
     </div>
   )
@@ -206,7 +241,15 @@ function SidebarBody({ place, collapsed, onToggle, onNavigate }: {
  * list already lights the page's own row (a year under «Müdiriyyət») keeps only its white name and teal icon, so one
  * row is lit, not two.
  */
-function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onNavigate, trailing }: {
+/** A name beside the folded rail, under the pointer or the keyboard's focus: the rail's icons say what they are. */
+function RailTip({ children }: { children: ReactNode }) {
+  return <span aria-hidden="true" className="x-rail-tip">{children}</span>
+}
+
+/** The mark on the rail's edge beside the lit tile: the section the page belongs to. */
+const railMark = <span aria-hidden="true" className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-(--x-side-accent)" />
+
+function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onNavigate, trailing, toggle }: {
   to: string
   label: string
   Icon: LucideIcon
@@ -216,7 +259,41 @@ function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onN
   collapsed: boolean
   onNavigate?: () => void
   trailing?: ReactNode
+  /** Folded only: the tile opens and closes the list under it instead of going to its page. */
+  toggle?: { open: boolean; controls: string; onToggle: () => void }
 }) {
+  if (collapsed) {
+    // Folded: one square tile per section, its name in a tip; the lit one is ringed and marked on the rail's edge.
+    const tile = lit
+      ? 'bg-(--x-side-2) text-white shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--x-side-accent)_40%,transparent),0_6px_16px_-8px_rgb(0_0_0/0.6)]'
+      : 'text-(--x-side-ink) hover:bg-(--x-side-2)/70 hover:text-white'
+    return (
+      <div className="group relative flex justify-center">
+        {lit && railMark}
+        {toggle ? (
+          <button
+            type="button"
+            aria-expanded={toggle.open}
+            aria-controls={toggle.controls}
+            aria-current={current}
+            onClick={toggle.onToggle}
+            className={`relative grid size-11 place-items-center rounded-xl transition-colors ${tile}`}
+          >
+            <Icon aria-hidden="true" strokeWidth={2.1} className={`size-5 ${active ? 'text-(--x-side-accent)' : 'text-(--x-side-muted) group-hover:text-white'}`} />
+            <span className="sr-only">{label}</span>
+            {/* A small chevron in the corner: the tile opens something, and says which way it will go. */}
+            <ChevronDown aria-hidden="true" strokeWidth={2.6} className={`x-rail-caret absolute bottom-[3px] right-[3px] size-3 text-(--x-side-muted) ${toggle.open ? 'rotate-180' : ''}`} />
+          </button>
+        ) : (
+          <Link to={to} aria-current={current} onClick={onNavigate} className={`grid size-11 place-items-center rounded-xl transition-colors ${tile}`}>
+            <Icon aria-hidden="true" strokeWidth={2.1} className={`size-5 ${active ? 'text-(--x-side-accent)' : 'text-(--x-side-muted) group-hover:text-white'}`} />
+            <span className="sr-only">{label}</span>
+          </Link>
+        )}
+        <RailTip>{label}</RailTip>
+      </div>
+    )
+  }
   const tone = lit ? 'bg-(--x-side-2) text-white' : active ? 'text-white hover:bg-(--x-side-2)/60' : 'text-(--x-side-ink) hover:bg-(--x-side-2)/60 hover:text-white'
   return (
     <div className={`group relative flex items-center rounded-[10px] transition-colors ${tone}`}>
@@ -225,13 +302,12 @@ function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onN
         to={to}
         aria-current={current}
         onClick={onNavigate}
-        title={collapsed ? label : undefined}
-        className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[10px] text-[15px] font-semibold ${collapsed ? 'justify-center px-0' : 'px-3'}`}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold"
       >
         <Icon aria-hidden="true" strokeWidth={2.1} className={`size-5 shrink-0 ${active ? 'text-(--x-side-accent)' : 'text-(--x-side-muted) group-hover:text-white'}`} />
-        <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
+        <span className="truncate">{label}</span>
       </Link>
-      {!collapsed && trailing}
+      {trailing}
     </div>
   )
 }
@@ -239,8 +315,9 @@ function NavRow({ to, label, Icon, active, lit = active, current, collapsed, onN
 /**
  * «Müdiriyyət»: the year screens. The name opens the latest year; the chevron beside it — a control of its own — shows
  * or hides every year the data has, newest first, so a new year appears here by itself. On a year screen the list
- * opens and its year is lit; the year switch on the screen itself stays as it was. Folded to icons, the sidebar shows
- * the years as short tabs under the icon while a year screen is open.
+ * opens and its year is lit; the year switch on the screen itself stays as it was. Folded to a rail, the icon itself
+ * opens and closes the years (owner, 2026-12-04): they unfold slowly in a tray of their own under it, one after another.
+ * One thing is lit: the year on screen while the tray is open, the icon while it is closed.
  */
 function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigate }: {
   /** A fixed id, not useId(): a generated one here would renumber the ids of every screen drawn after the sidebar. */
@@ -267,10 +344,11 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
         label="Müdiriyyət"
         Icon={LayoutDashboard}
         active={inside}
-        lit={inside && (collapsed || !open)}
+        lit={inside && !open}
         current={inside ? 'true' : undefined}
         collapsed={collapsed}
         onNavigate={onNavigate}
+        toggle={collapsed && years.length > 0 ? { open, controls: `${listId}-rail`, onToggle: () => setOpen((value) => !value) } : undefined}
         trailing={years.length > 0 && (
           <button
             type="button"
@@ -287,26 +365,33 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
       />
 
       {collapsed ? (
-        inside && (
-          <ul aria-label="İllər" className="mt-1 flex flex-col items-center gap-1">
-            {years.map((item) => (
-              <li key={item}>
+        // Folds by its height (`x-rail-years`), out of reach while folded; each year comes in a moment after the one above.
+        <div id={`${listId}-rail`} inert={!open} aria-hidden={!open || undefined} data-open={open || undefined} className="x-rail-years mx-auto w-[52px]">
+          <div className="x-rail-years-clip">
+        <ul aria-label="İllər" className="mt-1.5 flex flex-col gap-0.5 rounded-[14px] border border-(--x-side-line) bg-black/15 p-1">
+          {years.map((item, index) => {
+            const selected = inside && item === year
+            return (
+              <li key={item} className="group relative" style={{ '--i': index } as CSSProperties}>
+                {selected && <span aria-hidden="true" className="absolute -left-[17px] top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-(--x-side-accent)" />}
                 <Link
                   to={overviewLinks.year(item)}
                   onClick={onNavigate}
                   aria-label={`${item} · İllik icmal`}
-                  aria-current={item === year ? (pathname === `/${item}` ? 'page' : 'true') : undefined}
-                  title={`${item} · İllik icmal`}
-                  className={`tnum grid h-8 w-[52px] place-items-center rounded-lg text-[13px] font-bold transition-colors ${
-                    item === year ? 'bg-(--x-side-2) text-white ring-1 ring-(--x-side-accent)/70' : 'text-(--x-side-muted) hover:bg-(--x-side-2)/60 hover:text-white'
+                  aria-current={selected ? (pathname === `/${item}` ? 'page' : 'true') : undefined}
+                  className={`tnum grid h-7 place-items-center rounded-[10px] text-[12.5px] font-bold tracking-[0.01em] transition-colors ${
+                    selected ? 'bg-(--x-side-accent) text-(--x-side) shadow-[0_4px_12px_-6px_var(--x-side-accent)]' : 'text-(--x-side-muted) hover:bg-white/[0.07] hover:text-white'
                   }`}
                 >
                   {item}
                 </Link>
+                <RailTip>{item} · İllik icmal</RailTip>
               </li>
-            ))}
-          </ul>
-        )
+            )
+          })}
+        </ul>
+          </div>
+        </div>
       ) : (
         // The list folds by its height (the grid row), and is out of reach while folded.
         <div
@@ -346,7 +431,7 @@ function ManagementGroup({ listId, section, year, pathname, collapsed, onNavigat
 }
 
 /** Light or dark for every screen — the app's own choice, as on the year screens — in the sidebar's navy. */
-function ThemeSwitch({ compact }: { compact: boolean }) {
+function ThemeSwitch({ compact, rail = false }: { compact: boolean; rail?: boolean }) {
   const [theme, choose] = useThemeChoice()
   const options: { value: Theme; label: string; Icon: LucideIcon }[] = [
     { value: 'light', label: 'Açıq', Icon: Sun },
@@ -354,17 +439,18 @@ function ThemeSwitch({ compact }: { compact: boolean }) {
   ]
   if (compact) {
     const next = theme === 'dark' ? options[0] : options[1]
-    return (
+    const button = (
       <button
         type="button"
         onClick={() => choose(next.value)}
         aria-label={`${next.label} mövzuya keç`}
-        title={`${next.label} mövzu`}
-        className="mx-auto grid size-11 place-items-center rounded-full border border-(--x-side-line) text-(--x-side-ink) hover:bg-(--x-side-2)"
+        title={rail ? undefined : `${next.label} mövzu`}
+        className={`grid size-11 place-items-center rounded-full border border-(--x-side-line) text-(--x-side-ink) transition-colors hover:bg-(--x-side-2) ${rail ? 'mx-auto' : ''}`}
       >
         <next.Icon aria-hidden="true" className="size-4" />
       </button>
     )
+    return rail ? <span className="group relative">{button}<RailTip>{next.label} mövzu</RailTip></span> : button
   }
   return (
     <div role="group" aria-label="Mövzu" className="grid grid-cols-2 rounded-full border border-(--x-side-line) p-1">
@@ -383,6 +469,48 @@ function ThemeSwitch({ compact }: { compact: boolean }) {
         </button>
       ))}
     </div>
+  )
+}
+
+/**
+ * The sections on a phone: a dock floating at the bottom, within the thumb's reach (owner, 2026-12-04, after a mobile
+ * reference). The section the page belongs to is a teal capsule with its name; the others are icons, named for a
+ * screen reader. «Müdiriyyət» opens the year on screen, or the latest one.
+ */
+function Dock() {
+  const { pathname } = useLocation()
+  const { section, year } = placeOf(pathname)
+  const latest = latestYear()
+  const items: { section: Section; to: string; label: string; Icon: LucideIcon }[] = [
+    { section: 'home', to: '/', label: 'Ümumi baxış', Icon: BarChart3 },
+    { section: 'management', to: overviewLinks.year(year ?? latest), label: 'Müdiriyyət', Icon: LayoutDashboard },
+    { section: 'map', to: '/xerite', label: 'Xəritə', Icon: MapPinned },
+    { section: 'products', to: overviewLinks.products(year ?? latest), label: 'Mallar', Icon: Package },
+  ]
+  return (
+    <nav aria-label="Bölmələr" className="pointer-events-none fixed inset-x-0 bottom-0 z-[850] flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom,0px))]">
+      <ul className="x-dock pointer-events-auto flex items-center gap-1 rounded-full p-1.5">
+        {items.map(({ section: place, to, label, Icon }) => {
+          const here = section === place
+          const exact = place === 'management' ? pathname === to.split('?')[0] : here
+          return (
+            <li key={place}>
+              <Link
+                to={to}
+                aria-current={here ? (exact ? 'page' : 'true') : undefined}
+                aria-label={here ? undefined : label}
+                className={`flex h-12 items-center justify-center rounded-full transition-[background-color,color,padding] duration-200 motion-reduce:transition-none ${
+                  here ? 'gap-2 bg-(--x-side-accent) pl-4 pr-5 text-(--x-side)' : 'w-12 text-(--x-side-muted) hover:bg-white/[0.07] hover:text-white'
+                }`}
+              >
+                <Icon aria-hidden="true" strokeWidth={here ? 2.4 : 2.1} className="size-5 shrink-0" />
+                {here && <span className="whitespace-nowrap text-[14px] font-extrabold tracking-[-0.01em]">{label}</span>}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
 

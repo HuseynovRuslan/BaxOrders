@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowDownRight, ArrowUpRight, Check, ChevronRight, Hourglass, Info, Minus, TriangleAlert } from 'lucide-react'
-import { basisOptions, type Basis, type Figure, type Period } from '../data/analysis'
+import { basisOptions, noComparison, type Basis, type Figure, type Period } from '../data/analysis'
 import { YEAR, type MonthApproval } from '../data/model'
 import { direction, directionWords, monthName, moneyParts, percent, signedMoney, wholeManats } from '../lib/format'
 import { Select } from './Select'
@@ -196,7 +196,7 @@ export function ComparisonSelect({ basis, onChange, period, label = 'Müqayisə'
 }
 
 export function PeriodNote({ period }: { period: Period }) {
-  if (period.unavailable) return <span className="text-xs text-ink-2">Müqayisə üçün əvvəlki ayın məlumatı yoxdur.</span>
+  if (period.unavailable) return <span className="text-xs text-ink-2">{period.basis === 'yoy' ? `${noComparison(period)}.` : 'Müqayisə üçün əvvəlki ayın məlumatı yoxdur.'}</span>
   if (period.incomplete) {
     return (
       <span className="text-xs text-ink-2">
@@ -230,7 +230,7 @@ export function FigureBand({ month, period, figure, prominent = false, note, lab
         {note && <span className="text-sm text-muted">{note}</span>}
       </div>
       <div className={`flex min-w-0 flex-col gap-1 border-t border-line md:border-l md:border-t-0 ${prominent ? 'p-5 sm:p-7' : 'p-5 sm:p-6'}`}>
-        <span className="text-sm font-semibold text-ink-2">{period.isAverage ? 'Müqayisə dövrü (aylıq orta)' : 'Əvvəlki ay'}</span>
+        <span className="text-sm font-semibold text-ink-2">{period.isAverage ? 'Müqayisə dövrü (aylıq orta)' : period.basis === 'yoy' ? 'Ötən ilin eyni ayı' : 'Əvvəlki ay'}</span>
         {period.unavailable
           ? <span className="py-1 text-base text-muted">Müqayisə mümkün deyil</span>
           : figure.hasComparison ? <Money value={figure.comparison} size="lg" className="text-ink-2" /> : <span className="py-1 text-base text-muted">O dövrdə sifariş yoxdur</span>}

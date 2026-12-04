@@ -108,7 +108,7 @@ describe('the areas map', () => {
   })
 
   it('shows the period against the same month a year before, then against the month before — January against December', async () => {
-    const router = await open('/xerite?erazi=LOC-0049')
+    const router = await open('/xerite?erazi=LOC-0049&dovr=m11')
     const area = await waitFor(panel)
     // November 2026 (the latest month): Alfa 120 ₼ against 100 ₼ in November 2025.
     const kpis = within(area).getAllByRole('definition')
@@ -170,7 +170,10 @@ describe('the areas map', () => {
     const area = await waitFor(panel)
     expect(within(area).getByText('Bir maliyyə obyekti, bir neçə nöqtə')).toBeInTheDocument()
     expect(within(area).getByText(/Bibiheybət qəsəbəsi/)).toBeInTheDocument()
-    expect(within(area).getAllByText('Koordinat yoxlanılmalıdır').length).toBeGreaterThan(0)
+    // The source still asks for a check; the owner confirmed the point.
+    expect(within(area).queryByText('Koordinat yoxlanılmalıdır')).not.toBeInTheDocument()
+    expect(within(area).getByText('Koordinat yoxlanılmalıdır (mənbədə)')).toBeInTheDocument()
+    expect(within(area).getByText('sahib təsdiqləyib, 2 dekabr 2026')).toBeInTheDocument()
   })
 
   it('opens a month’s orders from the chart, tells a zero from a missing month, and goes back to the summary', async () => {
@@ -288,8 +291,9 @@ describe('the areas map', () => {
     const overview = (await screen.findByRole('heading', { level: 2, name: 'Ərazi analitikası' })).closest('section')!
     expect(within(overview).getByText('Təhlili görmək üçün xəritədən ərazi seçin — və ya siyahıdan.')).toBeInTheDocument()
     const counts = within(overview).getAllByRole('definition').slice(0, 3).map((item) => item.textContent)
-    // 47 places (48 records, LOC-0014 shown as LOC-0020), 4 linked (the test's links), 6 the source asks to check.
-    expect(counts).toEqual(['47', '4', '6'])
+    // 47 places (48 records, LOC-0014 shown as LOC-0020), 4 linked (the test's links), none to check (the owner confirmed the source's 6).
+    expect(counts).toEqual(['47', '4', '0'])
+    expect(screen.queryByText('Koordinat yoxlanılmalı')).not.toBeInTheDocument()
     expect(within(overview).getByText('Mənbədə 48 qeyd; 1 təkrar qeyd ayrıca göstərilmir (LOC-0014 → LOC-0020).')).toBeInTheDocument()
   })
 })
@@ -323,7 +327,7 @@ describe('one place, one pin: the duplicate the owner had hidden', () => {
   })
 
   it('counts the same money with the duplicate hidden: four linked places, each object once', async () => {
-    await open('/xerite')
+    await open('/xerite?dovr=m11')
     const overview = (await screen.findByRole('heading', { level: 2, name: 'Ərazi analitikası' })).closest('section')!
     // November 2026, monthly: Alfa 120 + Beta 50 + (Delta has no monthly order) = 170 ₼ on the map, nothing left over.
     expect(within(overview).getByText('Xəritədəki 4 nöqtənin obyektləri')).toBeInTheDocument()
@@ -456,6 +460,99 @@ describe('«Ərazilər xəritəsi», a page of its own', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'İllik icmal 2026' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/2026')
     expect(screen.queryByRole('dialog', { name: 'Menyu' })).not.toBeInTheDocument()
+  })
+})
+
+describe('a location within its years', () => {
+  const years = () => screen.getByRole('heading', { level: 3, name: 'İllər üzrə' }).closest('section')!
+  const row = (year: number) => years().querySelector<HTMLButtonElement>(`button[data-year="${year}"]`)!
+
+  it('opens the year whole when the address names no period: «İlin əvvəlindən» now, «Bütün il» for a finished year', async () => {
+    await open('/xerite?erazi=LOC-0049')
+    expect(screen.getByRole('combobox', { name: 'Dövr' })).toHaveTextContent('İlin əvvəlindən')
+    cleanup()
+    await open('/xerite?il=2025&erazi=LOC-0049')
+    expect(screen.getByRole('combobox', { name: 'Dövr' })).toHaveTextContent('Bütün il')
+  })
+
+  it('says what the object spent in the year, its part of every object’s spending, its place and its monthly average', async () => {
+    await open('/xerite?erazi=LOC-0049')
+    await waitFor(panel)
+    const block = years()
+    // Alfa in 2026, monthly: 9 × 120 + 200 = 1.280 ₼ over ten months (July has no figures); with Beta's 450 ₼, 1.730 ₼.
+    expect(within(block).getByText('2026, Yan–Noy, İyl yoxdur:')).toBeInTheDocument()
+    expect(within(block).getAllByText('1.280 ₼').length).toBeGreaterThan(0)
+    expect(within(block).getByText('74,0%')).toBeInTheDocument()
+    expect(within(block).getByText('(1.730 ₼)')).toBeInTheDocument()
+    expect(within(block).getByText('1-ci')).toBeInTheDocument()
+    expect(within(block).getByText('(2 obyekt arasında)')).toBeInTheDocument()
+    expect(within(block).getByText('128 ₼')).toBeInTheDocument()
+    expect(within(block).getByText('(10 ay)')).toBeInTheDocument()
+    // Every year with figures: 2025 whole, 2026 not — said, and not set against the whole year. Under 2025's whole
+    // 1.200 ₼, its amount over 2026's months — the 1.000 ₼ the comparison above stands on.
+    expect(row(2025)).toHaveTextContent('Yan–Dek')
+    expect(row(2025)).toHaveTextContent('1.200 ₼')
+    expect(row(2025)).toHaveTextContent('Yan–Noy, İyl yoxdur: 1.000 ₼')
+    expect(within(panel()).getAllByRole('definition').some((item) => item.textContent === '1.000 ₼')).toBe(true)
+    expect(row(2026)).toHaveTextContent('Yan–Noy, İyl yoxdur')
+    expect(row(2026)).toHaveAttribute('aria-current', 'true')
+    expect(within(block).getByText(/^2026 natamamdır \(Yan–Noy, İyl yoxdur\): hər ilin altındakı «Yan–Noy, İyl yoxdur» məbləği/)).toBeInTheDocument()
+    expect(within(block).getByText(/Noyabr 2026 davam edir/)).toBeInTheDocument()
+    expect(block.textContent).not.toMatch(/NaN|Infinity/)
+  })
+
+  it('places a month within its year', async () => {
+    await open('/xerite?erazi=LOC-0049&dovr=m4')
+    await waitFor(panel)
+    // April 2026: 200 ₼ of Alfa's 1.280 ₼.
+    expect(within(years()).getByText('Aprel 2026 bu ilin:')).toBeInTheDocument()
+    expect(within(years()).getByText('15,6%')).toBeInTheDocument()
+    expect(within(years()).getByText('(200 ₼)')).toBeInTheDocument()
+  })
+
+  it('reads the second place, and an object that ordered nothing of the kind as such — never 0 ₼', async () => {
+    await open('/xerite?erazi=LOC-0046')
+    await waitFor(panel)
+    // Beta: 450 ₼ of 1.730 ₼ in 2026.
+    expect(within(years()).getByText('2-ci')).toBeInTheDocument()
+    expect(within(years()).getByText('26,0%')).toBeInTheDocument()
+    cleanup()
+
+    // Delta has no monthly order at all.
+    await open('/xerite?erazi=LOC-0018')
+    await waitFor(panel)
+    expect(within(years()).getByText('bu il sifariş verilməyib')).toBeInTheDocument()
+    expect(row(2025)).toHaveTextContent('sifariş yoxdur')
+    expect(row(2026)).toHaveTextContent('sifariş yoxdur')
+    expect(within(years()).queryByText('Aylıq orta:')).not.toBeInTheDocument()
+    cleanup()
+
+    // Every kind: Alfa 1.320 ₼, Beta 450 ₼, Delta's 20 ₼ in January — the third of three.
+    await open('/xerite?erazi=LOC-0018&nov=hamisi')
+    await waitFor(panel)
+    expect(within(years()).getByText('3-cü')).toBeInTheDocument()
+    expect(within(years()).getByText('(3 obyekt arasında)')).toBeInTheDocument()
+    // Delta came in after the figures begin: its first order is said, and 2025 — a real 0 before it — is one line.
+    expect(within(years()).getByText('Yanvar 2026')).toBeInTheDocument()
+    expect(years().querySelector('[data-before]')).toHaveTextContent('2025sifariş yoxdur — ilk sifariş Yanvar 2026')
+    expect(row(2025)).toBeNull()
+    expect(row(2026)).toHaveTextContent('20 ₼')
+    expect(years().textContent).not.toContain(': 0 ₼')
+  })
+
+  it('opens another year from the list, the location and its view kept', async () => {
+    const router = await open('/xerite?erazi=LOC-0049&dovr=m4&muq=evvelki')
+    await waitFor(panel)
+    await userEvent.click(row(2025))
+    expect(params(router).get('il')).toBe('2025')
+    expect(params(router).get('dovr')).toBeNull()
+    expect(params(router).get('erazi')).toBe('LOC-0049')
+    expect(params(router).get('muq')).toBe('evvelki')
+    expect(row(2025)).toHaveAttribute('aria-current', 'true')
+    expect(within(years()).getByText('2025, bütün il:')).toBeInTheDocument()
+    // A whole focus year needs no same-months figure beside the others.
+    expect(years().textContent).not.toMatch(/Yan–Dek: /)
+    expect(within(years()).queryByText(/eyni aylarıdır/)).not.toBeInTheDocument()
   })
 })
 

@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Check, ChevronLeft, ChevronRight, Hourglass, Wrench } from 'lucide-react'
 import {
-  approvalDrift, approvalOf, basisOptions, categoryRows, figure, hasData, isValidMonth, linesFor, outsideRequestsIn, siteRows,
+  approvalDrift, approvalOf, basisOptions, categoryRows, figure, hasData, isValidMonth, linesFor, noComparison, outsideRequestsIn, siteRows,
   type Basis, type BreakdownRow, type Figure, type Kind, type Period,
 } from '../data/analysis'
 import { monthsWithDataIn, TODAY, YEAR, YEARS } from '../data/model'
@@ -9,6 +9,7 @@ import { minus, money, moneyParts, monthName, monthNameIn, monthRange, monthYear
 import { paths, useComparison } from '../lib/links'
 import { kindNames, kindOrder } from '../lib/year'
 import { ApproveButton } from '../ui/ApproveButton'
+import { GroupBadge } from '../ui/GroupBadge'
 import { Select } from '../ui/Select'
 import { OutsideFlowNote, OutsideRequestList } from '../ui/kinds'
 import { NotFound, YearNotFound } from './NotFound'
@@ -44,15 +45,15 @@ export function MonthPage() {
     return <NotFound message={`${monthName(month)} ${YEAR} ${future ? 'hələ başlamayıb' : 'üzrə məlumat yoxdur'}.`} />
   }
 
-  const { period, basis, setBasis, kind, link } = comparison
+  const { period, basis, setBasis, kind, groupId, link } = comparison
   const bySite = search.get(viewParam) === 'obyektler'
   const view = bySite ? 'obyektler' : ''
   const byAmount = search.get(sortParam) === 'mebleg'
-  const total = figure(month, period, { kind })
-  const categories = categoryRows(month, period, kind, null)
-  const objects = siteRows(month, period, kind)
-  const siteCount = new Set(linesFor(month, { kind }).map((line) => line.siteId)).size
-  const requests = outsideRequestsIn(month)
+  const total = figure(month, period, { kind, groupId })
+  const categories = categoryRows(month, period, kind, null, undefined, groupId)
+  const objects = siteRows(month, period, kind, undefined, groupId)
+  const siteCount = new Set(linesFor(month, { kind, groupId }).map((line) => line.siteId)).size
+  const requests = outsideRequestsIn(month, undefined, groupId)
   const rows = bySite ? objects : categories
   const rowHref = (row: BreakdownRow) => link(bySite ? paths.site(YEAR, month, row.id) : paths.category(YEAR, month, row.id))
   // The order of the rows is a reading of the same table: it replaces the entry and keeps the scroll.
@@ -79,6 +80,7 @@ export function MonthPage() {
             <MonthStepper month={month} link={(path) => link(path, keep())} />
           </div>
           <KindStatus kind={kind} month={month} />
+          {groupId && <GroupBadge id={groupId} everyObject={link(paths.month(YEAR, month), keep(), { everyObject: true })} package={kind === 'monthly'} />}
         </div>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
           <nav aria-label="Sifariş növü" className="grid grid-cols-[0.8fr_1.5fr_1fr] rounded-lg border border-(--y-line) bg-(--y-surface) p-1 sm:flex">
@@ -238,7 +240,7 @@ function Figures({ month, kind, period, total, note }: { month: number; kind: Ki
         <dt className="text-xs font-semibold text-(--y-muted)">{comparisonLabel}</dt>
         {missing ? (
           <dd className="mt-1.5 text-sm text-(--y-muted)">
-            {period.unavailable ? 'Müqayisə üçün əvvəlki ay yoxdur.' : `Məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.`}
+            {period.unavailable ? `${noComparison(period)}.` : `Məlumat azdır: ${period.wanted} ay lazımdır, ${period.months.length} ay var.`}
           </dd>
         ) : (
           <>

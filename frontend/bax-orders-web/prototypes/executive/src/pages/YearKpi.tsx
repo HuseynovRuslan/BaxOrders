@@ -500,8 +500,8 @@ function WaitingPanel({ reading, kpi }: { reading: YearReading; kpi: KpiPanelSta
 }
 
 function WaitingMonth({ tile, reading }: { tile: MonthTile; reading: YearReading }) {
-  const { siteId, categoryId } = reading.scope
-  const orders = siteRows(tile.month, tile.period ?? resolvePeriod(tile.month, 'previous'), 'monthly', categoryId)
+  const { siteId, groupId, categoryId } = reading.scope
+  const orders = siteRows(tile.month, tile.period ?? resolvePeriod(tile.month, 'previous'), 'monthly', categoryId, groupId)
     .filter((row) => row.figure.current > 0 && (!siteId || row.id === siteId))
   return (
     <div className="px-1 pb-1">
@@ -538,7 +538,7 @@ function ChangePanel({ reading, kpi }: { reading: YearReading; kpi: KpiPanelStat
   const tile = reading.latest!
   const change = changeOf(tile)
   const period = tile.period ?? resolvePeriod(tile.month, reading.basis)
-  const against = period.isAverage ? `Ortalama (${monthRange(period.months, YEAR)})` : monthNameIn(tile.month - 1, YEAR)
+  const against = period.isAverage ? `Ortalama (${monthRange(period.months, YEAR)})` : monthNameIn(tile.month - (period.basis === 'yoy' ? 12 : 1), YEAR)
   const title = `${monthName(tile.month)}, ${basisReference[reading.basis]}`
   if (change.kind === 'none') {
     return (
@@ -548,12 +548,12 @@ function ChangePanel({ reading, kpi }: { reading: YearReading; kpi: KpiPanelStat
     )
   }
   const byChange = (rows: BreakdownRow[]) => [...rows].filter((row) => row.figure.delta !== null).sort((left, right) => Math.abs(right.figure.delta!) - Math.abs(left.figure.delta!)).slice(0, 5)
-  const { siteId, categoryId } = reading.scope
+  const { siteId, groupId, categoryId } = reading.scope
   const level = categoryId ? categories.get(categoryId)!.level : 0
   const categoriesChanged = byChange(level === 3
-    ? productRows(tile.month, period, reading.kind, categoryId!, siteId)
-    : categoryRows(tile.month, period, reading.kind, categoryId ?? null, siteId))
-  const sitesChanged = byChange(siteRows(tile.month, period, reading.kind, categoryId).filter((row) => !siteId || row.id === siteId))
+    ? productRows(tile.month, period, reading.kind, categoryId!, siteId, groupId)
+    : categoryRows(tile.month, period, reading.kind, categoryId ?? null, siteId, groupId))
+  const sitesChanged = byChange(siteRows(tile.month, period, reading.kind, categoryId, groupId).filter((row) => !siteId || row.id === siteId))
   const partTitle = ['Kateqoriyalar üzrə', 'Orta kateqoriyalar üzrə', 'Alt kateqoriyalar üzrə', 'Məhsullar üzrə'][level]
   const partHref = (id: string) => reading.href(level === 3 ? paths.product(YEAR, tile.month, id, siteId) : paths.category(YEAR, tile.month, id, siteId))
   const siteHref = (id: string) => reading.href(categoryId ? paths.category(YEAR, tile.month, categoryId, id) : paths.site(YEAR, tile.month, id))

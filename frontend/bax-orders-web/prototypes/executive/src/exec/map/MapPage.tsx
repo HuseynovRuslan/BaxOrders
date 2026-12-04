@@ -4,8 +4,9 @@ import {
   CalendarDays, Expand, Filter, Info, Link2Off, List, Map as MapIcon, Minimize, Scan, Search, TrendingUp, TriangleAlert, UserRound, X,
 } from 'lucide-react'
 import { kindOptions, readKind } from '../../data/analysis'
-import { AREA_LOCATIONS, LOCATION_SOURCE, REJECTED_LOCATIONS } from '../../data/areaLocations'
-import { HIDDEN_LOCATIONS, hiddenBehind, shownIdOf, VISIBILITY_PROBLEMS } from '../../data/locationVisibility'
+import { AREA_LOCATIONS, LOCATION_SOURCE, managerName, REJECTED_LOCATIONS } from '../../data/areaLocations'
+import { needsReview } from '../../data/locationConfirmations'
+import { HIDDEN_LOCATIONS, hiddenBehind, shownIdOf, VISIBILITY_PROBLEMS, VISIBLE_LOCATIONS } from '../../data/locationVisibility'
 import { monthsWithDataIn } from '../../data/model'
 import { money } from '../../lib/format'
 import { kindParam } from '../../overview/links'
@@ -63,14 +64,17 @@ export function MapPage() {
   const lastMonth = available.at(-1) ?? 0
   const options = periodOptions(year)
   const asked = readPeriod(search)
-  const period = options.find((option) => option.id === asked) ?? options.find((option) => option.id === `m${lastMonth}`) ?? options[0] ?? null
+  // Without a period in the address the year opens whole: «Bütün il» for a finished year, «İlin əvvəlindən» for the
+  // running one. A single month is one choice away, and never read without its year («İllər üzrə» in the panel).
+  const period = options.find((option) => option.id === asked) ?? options[0] ?? null
   const span = useMemo(() => (period ? spanOf(year, period.span, lastMonth) : []), [period?.id, year, lastMonth]) // eslint-disable-line react-hooks/exhaustive-deps
   const months = useMemo(() => (period ? period.months.filter((month) => hasMonth(year, month)) : []), [period?.id, year]) // eslint-disable-line react-hooks/exhaustive-deps
   const kind = readKind(search.get(kindParam))
   const mode: CompareMode = search.get(params.comparison) === 'evvelki' ? 'previous' : 'yoy'
   const single = span.length === 1
   const listView = search.get(params.view) === 'siyahi'
-  const manager = search.get(params.manager)
+  // An older link may carry a manager's other spelling.
+  const manager = managerName(search.get(params.manager) ?? '') || null
   const tab = readTab(search.get(params.tab))
   const drill = readDrill(search.get(params.drill))
 
@@ -107,8 +111,8 @@ export function MapPage() {
       lat: row.area.location.lat,
       lng: row.area.location.lng,
       tone: row.area.finance.state !== 'linked' ? 'unlinked' : row.amount ? 'active' : 'quiet',
-      review: row.area.location.status !== 'VERIFIED',
-      note: row.area.location.status !== 'VERIFIED' ? statusWords[row.area.location.status] : null,
+      review: needsReview(row.area.location),
+      note: needsReview(row.area.location) ? statusWords[row.area.location.status] : null,
       detail: pinDetail(row, rangeLabel(span)),
       weight: row.amount ?? 0,
     }))
@@ -123,6 +127,8 @@ export function MapPage() {
     setSearch(next, { replace: true, preventScrollReset: true })
   }
   const select = (id: string | null) => write({ [params.area]: id, [params.drill]: null })
+  /** Another year, the same view: its period opens whole, as the year filter does. */
+  const chooseYear = (value: number) => write({ [params.year]: value === years.at(-1) ? null : String(value), [params.period]: null, [params.legacyMonth]: null, [params.drill]: null })
 
   // The address names the record on screen: an older link to a hidden duplicate is rewritten to the one shown.
   useEffect(() => {
@@ -207,7 +213,7 @@ export function MapPage() {
       <Heading
         filters={(
           <>
-            <FilterSelect icon={CalendarDays} label="İl" value={String(year)} options={[...years].reverse().map((item) => ({ value: String(item), label: String(item) }))} onChange={(value) => write({ [params.year]: value === String(years.at(-1)) ? null : value, [params.period]: null, [params.legacyMonth]: null, [params.drill]: null })} />
+            <FilterSelect icon={CalendarDays} label="İl" value={String(year)} options={[...years].reverse().map((item) => ({ value: String(item), label: String(item) }))} onChange={(value) => chooseYear(Number(value))} />
             <FilterSelect icon={CalendarDays} label="Dövr" value={period.id} options={periodChoices} onChange={(value) => write({ [params.period]: value, [params.legacyMonth]: null, [params.drill]: null })} />
             <FilterSelect
               icon={TrendingUp}
@@ -335,6 +341,7 @@ export function MapPage() {
                 ...(view.tab ? { [params.tab]: view.tab === 'icmal' ? null : view.tab } : {}),
                 ...(view.drill !== undefined ? { [params.drill]: view.drill === null ? null : String(view.drill) } : {}),
               })}
+              onYear={chooseYear}
               onClose={() => select(null)}
               onSelect={(id) => chooseFromList(id)}
               related={related}
@@ -387,7 +394,7 @@ function Legend() {
       <span className="flex items-center gap-1.5"><PinGlyph tone="active" />Dövrdə sifariş var</span>
       <span className="flex items-center gap-1.5"><PinGlyph tone="quiet" />Sifariş yoxdur</span>
       <span className="flex items-center gap-1.5"><PinGlyph tone="unlinked" />Maliyyə uyğunlaşdırılmayıb</span>
-      <span className="flex items-center gap-1.5"><PinGlyph tone="active" review />Koordinat yoxlanılmalı</span>
+      {VISIBLE_LOCATIONS.some(needsReview) && <span className="flex items-center gap-1.5"><PinGlyph tone="active" review />Koordinat yoxlanılmalı</span>}
       <span className="ml-auto flex items-center gap-1.5 text-(--x-muted)" title={`${LOCATION_SOURCE.workbook} · ${LOCATION_SOURCE.worksheet}`}><Info aria-hidden="true" className="size-3.5" />Mənbə: «{LOCATION_SOURCE.worksheet}» cədvəli</span>
     </div>
   )
@@ -426,7 +433,7 @@ function AreaList({ rows, selectedId, onSelect, total }: { rows: AreaRow[]; sele
                       <span className="font-mono">{location.id}</span>
                       <span aria-hidden="true">·</span>
                       <span className="truncate">Ərazi rəhbəri: {location.manager ?? 'məlumat yoxdur'}</span>
-                      {location.status !== 'VERIFIED' && <span className="inline-flex items-center gap-1"><TriangleAlert aria-hidden="true" className="size-3" />{statusWords[location.status]}</span>}
+                      {needsReview(location) && <span className="inline-flex items-center gap-1"><TriangleAlert aria-hidden="true" className="size-3" />{statusWords[location.status]}</span>}
                     </span>
                   </span>
                   {finance.state === 'linked' ? (

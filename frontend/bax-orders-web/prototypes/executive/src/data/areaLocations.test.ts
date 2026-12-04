@@ -71,6 +71,15 @@ describe('the checked-in locations', () => {
     expect(AREA_LOCATIONS.find((location) => location.id === 'LOC-0046')!.managers).toEqual(['İbrahimov Xəyal', 'Babayev Əbülfəz'])
   })
 
+  it('shows the manager the source spells in two ways under one name, and changes no other name', () => {
+    expect(records.find((record) => record.record_id === 'LOC-0008')!.area_manager).toBe('Rəhman Quliyev')
+    expect(AREA_LOCATIONS.find((location) => location.id === 'LOC-0008')).toMatchObject({ manager: 'Quliyev Rəhman', managers: ['Quliyev Rəhman'] })
+    for (const [index, location] of AREA_LOCATIONS.entries()) {
+      if (location.id !== 'LOC-0008') expect(location.manager).toBe(records[index].area_manager)
+    }
+    expect(AREA_LOCATIONS.filter((location) => location.managers.includes('Quliyev Rəhman'))).toHaveLength(20)
+  })
+
   it('opens every record on its own https map link', () => {
     for (const location of AREA_LOCATIONS) {
       expect(location.mapUrl).not.toBeNull()
@@ -147,11 +156,31 @@ describe('the financial links', () => {
     }
     expect(FINANCE_LINKS['LOC-0049']).toMatchObject({ siteId: 'aeroport-yolu', basis: 'same-name' })
     expect(FINANCE_LINKS['LOC-0024']).toMatchObject({ siteId: 'h-e-m', sourceName: 'H.Ə.M', basis: 'business', ref: 'CB-08' })
-    expect(Object.keys(FINANCE_LINKS)).toHaveLength(20)
+    expect(Object.keys(FINANCE_LINKS)).toHaveLength(47)
   })
 
-  it('keeps the owner’s answers of 2026-11-24: one Bibiheybət object per pin, «MQU Universiteti» under its full name', () => {
-    expect(FINANCE_LINKS['LOC-0031']).toMatchObject({ siteId: 'bibiheybet', basis: 'business', ref: 'CB-43' })
+  it('keeps the answers of the returned matching workbook (2026-11-30): 26 more pins, no candidate left', () => {
+    const byRef = (ref: string) => Object.entries(FINANCE_LINKS).filter(([, link]) => link.ref === ref).map(([id]) => id).sort()
+    expect(byRef('CB-45')).toEqual(['LOC-0022', 'LOC-0030', 'LOC-0036', 'LOC-0039', 'LOC-0041', 'LOC-0042', 'LOC-0043'])
+    expect(byRef('CB-46')).toHaveLength(15)
+    expect(byRef('CB-47')).toEqual(['LOC-0008', 'LOC-0010', 'LOC-0027', 'LOC-0044'])
+    expect(FINANCE_LINKS['LOC-0008']).toMatchObject({ siteId: 'azersu', sourceName: 'Azərsu' })
+    expect(FINANCE_LINKS['LOC-0044']).toMatchObject({ siteId: 'hokumet-evi-ve-etrafi-parklar', sourceName: 'Hökümət evi və ətrafı parklar' })
+    // The workbook's v6 brought «Müasir İncəsənət Muzeyi» under the record's very name.
+    expect(FINANCE_LINKS['LOC-0010']).toMatchObject({ siteId: 'muasir-incesenet-muzeyi', basis: 'same-name' })
+    expect(Object.keys(FINANCE_LINK_CANDIDATES)).toHaveLength(0)
+  })
+
+  it('puts «Fikrət Əmirov» and «APİ parkı» on the one object their orders are written under (CB-48), and no other two pins on one', () => {
+    expect(FINANCE_LINKS['LOC-0045']).toMatchObject({ siteId: 'hokumet-evi-ve-etrafi-parklar', basis: 'business', ref: 'CB-48' })
+    const pins = new Map<string, string[]>()
+    for (const [id, link] of Object.entries(FINANCE_LINKS)) pins.set(link.siteId, [...(pins.get(link.siteId) ?? []), id])
+    expect([...pins].filter(([, shared]) => shared.length > 1)).toEqual([['hokumet-evi-ve-etrafi-parklar', ['LOC-0044', 'LOC-0045']]])
+  })
+
+  it('keeps the owner’s answers of 2026-11-24 and 2026-11-30: one Bibiheybət object per pin, «MQU Universiteti» under its full name', () => {
+    // The settlement's object is written «Bibiheybət Qəsəbəsi» from the v4 workbook on (CB-44).
+    expect(FINANCE_LINKS['LOC-0031']).toMatchObject({ siteId: 'bibiheybet-qesebesi', sourceName: 'Bibiheybət Qəsəbəsi', basis: 'business', ref: 'CB-44' })
     expect(FINANCE_LINKS['LOC-0018']).toMatchObject({ siteId: 'bibiheybet-mescidi', sourceName: 'Bibiheybət məscidi', ref: 'CB-43' })
     expect(FINANCE_LINKS['LOC-0002']).toMatchObject({ siteId: 'moskva-dovlet-universiteti', basis: 'business', ref: 'CB-41' })
     // Two objects, two pins: neither is the other's (NM-18), and no candidate is left on them.

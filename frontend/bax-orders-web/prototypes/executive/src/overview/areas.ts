@@ -2,10 +2,10 @@ import type { AreaLocation } from '../data/areaLocations'
 import { FINANCE_LINK_CANDIDATES, FINANCE_LINKS, type FinanceLink, type FinanceLinkCandidate } from '../data/areaFinanceLinks'
 import type { Kind } from '../data/analysis'
 import { VISIBLE_LOCATIONS } from '../data/locationVisibility'
-import { allSuppliers, linesOfEveryYear, sites, type Line } from '../data/model'
+import { allSuppliers, linesOfEveryYear, monthsWithDataIn, sites, type Line } from '../data/model'
 import {
-  approvalSplit, hasMonth, isInProgress, linesIn, monthPairs, shareBy, statusOf,
-  type ApprovalSplit, type MonthPair, type ShareRow,
+  approvalSplit, hasMonth, isInProgress, linesIn, monthPairs, reportingYears, shareBy, statusOf, yearTotals,
+  type ApprovalSplit, type MonthPair, type ShareRow, type YearTotal,
 } from './metrics'
 import { amountFor, comparePeriod, type CompareMode, type PeriodComparison, type YearMonth } from './compare'
 
@@ -266,5 +266,81 @@ export function areaFigures(siteId: string, year: number, months: readonly numbe
       .sort((left, right) => right.amount - left.amount)
       .slice(0, 5),
     everOrdered: orderedEver.has(siteId),
+  }
+}
+
+/* ---- The object's years ------------------------------------------------------------------------------------------- */
+
+/** One year of an object, as the overview reads every object's years (`yearTotals`). */
+export type AreaYear = YearTotal
+
+/**
+ * Every year with figures, oldest first, for one object and one kind of order. A year it ordered nothing in is a real 0.
+ * With a focus year that is not whole, every other year also carries its amount over the focus year's months.
+ */
+export function areaYears(siteId: string, kind: Kind, focusYear: number): AreaYear[] {
+  return yearTotals(kind, focusYear, { siteId })
+}
+
+/** The object within its year: its part of every object's spending, its place among them and its monthly average. */
+export interface AreaYearFacts {
+  year: number
+  months: readonly number[]
+  amount: number
+  /** Every object's amount over the same months and kind. */
+  total: number
+  /** Null when nothing was spent at all. */
+  share: number | null
+  /** Its place among the objects that spent in those months, largest first; null when it spent nothing. */
+  rank: number | null
+  /** How many objects spent in those months. */
+  ranked: number
+  /**
+   * Per month with figures since the object's first order: a park first served in April is not averaged over the
+   * months before it existed. Null for fewer than two such months.
+   */
+  average: number | null
+  /** The months the average is over. */
+  averageMonths: readonly number[]
+  inProgress: boolean
+  /** The object's first month with an order of the kind, in any year; null when it never had one. */
+  firstOrder: YearMonth | null
+  /** The figures' own first month: an object whose first order is later came in after them. */
+  firstFigures: YearMonth | null
+}
+
+/** The object's first month with an order of the kind, across every year; null when it never had one. */
+export function firstOrderOf(siteId: string, kind: Kind): YearMonth | null {
+  let first: YearMonth | null = null
+  for (const line of linesOfEveryYear) {
+    if (line.siteId !== siteId || (kind !== 'all' && line.type !== kind)) continue
+    if (!first || line.year < first.year || (line.year === first.year && line.month < first.month)) first = { year: line.year, month: line.month }
+  }
+  return first
+}
+
+export function areaYearFacts(siteId: string, year: number, kind: Kind): AreaYearFacts | null {
+  const months = monthsWithDataIn(year)
+  if (months.length === 0) return null
+  const rows = shareBy(year, months, kind, 'site')
+  const total = round2(rows.reduce((sum, row) => sum + row.amount, 0))
+  const index = rows.findIndex((row) => row.id === siteId)
+  const amount = index >= 0 ? rows[index].amount : 0
+  const firstOrder = firstOrderOf(siteId, kind)
+  const averageMonths = firstOrder && firstOrder.year === year ? months.filter((month) => month >= firstOrder.month) : months
+  const firstYear = reportingYears()[0]
+  return {
+    year,
+    months,
+    amount,
+    total,
+    share: total > 0 ? amount / total : null,
+    rank: index >= 0 ? index + 1 : null,
+    ranked: rows.length,
+    average: averageMonths.length > 1 ? round2(amount / averageMonths.length) : null,
+    averageMonths,
+    inProgress: months.some((month) => isInProgress(year, month)),
+    firstOrder,
+    firstFigures: firstYear === undefined || monthsWithDataIn(firstYear).length === 0 ? null : { year: firstYear, month: monthsWithDataIn(firstYear)[0] },
   }
 }
