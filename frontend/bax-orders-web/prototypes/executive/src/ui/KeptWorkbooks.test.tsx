@@ -121,6 +121,30 @@ describe('the kept workbooks', () => {
     expect(within(dialog).getByRole('button', { name: 'Yeni rəqəmlərlə aç' })).toBeInTheDocument()
   })
 
+  it('shows the activity indicator while the list and a download are under way, and not after', async () => {
+    const real = fetch
+    let release!: () => void
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      await new Promise<void>((resolve) => { release = resolve })
+      return real(url, init)
+    }))
+    render(<KeptWorkbooks editsSince={0} />)
+    expect(screen.getByText('Siyahı yüklənir').querySelector('[data-activity]')).toHaveAttribute('aria-hidden', 'true')
+    release()
+    expect(await screen.findByText('Yüklənmiş Excel faylları (2)')).toBeInTheDocument()
+    expect(screen.queryByText('Siyahı yüklənir')).not.toBeInTheDocument()
+
+    await userEvent.click(within(row('Sifarişlər v9.xlsx')).getByRole('button', { name: /Endir/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Excel faylını endir' })
+    await userEvent.type(within(dialog).getByLabelText('Rəhbər kodu'), '4321')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Endir' }))
+    expect(within(dialog).getByText('Endirilir').querySelector('[data-activity]')).not.toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Endir' })).toBeDisabled()
+    release()
+    expect(await within(dialog).findByText('Endirildi: «Sifarişlər v9.xlsx».')).toBeInTheDocument()
+    expect(dialog.querySelector('[data-activity]')).toBeNull()
+  })
+
   it('says so when the list cannot be had', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
     render(<KeptWorkbooks editsSince={0} />)
