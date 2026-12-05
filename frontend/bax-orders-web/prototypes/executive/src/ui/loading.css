@@ -3,6 +3,8 @@
  * lights, so the light runs clockwise. It is drawn in the text's own colour, so it sits in either theme and in either
  * frame. Each segment is a box of its own, turned to its place, whose opacity is animated: the browser can keep that
  * running while the page is busy making a file. With reduced motion it stands still, one moment of the turn.
+ *
+ * The first screen's grid (03 · Morph Grid) is styled in index.html: it draws before any script or stylesheet arrives.
  */
 
 /* Tailwind's layer order, before anything else: layers rank by where they are first named, whichever file comes first. */
