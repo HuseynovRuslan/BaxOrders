@@ -4,6 +4,7 @@ import { approvalDrift, approvalOf, monthlyAmount } from '../data/analysis'
 import { YEAR } from '../data/model'
 import { money, monthName } from '../lib/format'
 import { callApi, ErrorBox, importEnabled, KeyField, keyRequired, OutcomeBox, when } from './ImportButton'
+import { Busy } from './loading'
 
 /**
  * The Rəhbər's approval of a month (owner, 2026-11-02): the month's monthly orders, for every object, approved once —
@@ -153,7 +154,7 @@ export function ApproveButton({ month }: { month: number }) {
           )}
 
           <div aria-live="polite">
-            {busy && <p className="text-sm text-ink-2">{action === 'approve' ? 'Təsdiqlənir…' : 'Geri alınır…'}</p>}
+            {busy && <Busy>{action === 'approve' ? 'Təsdiqlənir' : 'Geri alınır'}</Busy>}
             {status.kind === 'error' && <ErrorBox message={status.message} details={[]} />}
           </div>
 
