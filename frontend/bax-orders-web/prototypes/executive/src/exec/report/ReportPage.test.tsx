@@ -6,7 +6,7 @@ import { buildFixture, useFixture } from '../../test/fixture'
 
 /*
  * «Hesabat» on the fixture, its objects under ids the groups know (as in overview/report.test.ts): Balaxanı (Qəsəbələr)
- * 1.280 ₼ and Azərsu (Quliyev Rəhman) 450 ₼ of monthly orders in 2026, January–November but July; F.M (Vasif) 20 ₼
+ * 1.280 ₼ and Azərsu (Quliyev Rəhman) 450 ₼ of monthly orders in 2026, January–November but July; F.M (Azimzadə Vasif) 20 ₼
  * outside the package in January and 70 ₼ of plants in May; Balaxanı 40 ₼ outside in May.
  */
 

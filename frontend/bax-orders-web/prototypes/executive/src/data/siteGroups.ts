@@ -2,12 +2,13 @@ import { sites } from './model'
 
 /*
  * The four groups management reads the objects by (owner, 2026-12-03), each an explicit list of the order workbook's
- * objects (`siteId`): nothing is put in a group by a similar name.
+ * objects (`siteId`): nothing is put in a group by a similar name. The owner gave «Elmir» and «Vasif» their full names on
+ * 2026-12-05 (CB-51); their ids stay, so every link made before still opens the same group.
  *
  * - «Qəsəbələr»: the four settlements, whoever their area manager is.
- * - «Quliyev Rəhman» and «Elmir»: the objects in that area manager's name, the settlements apart, and «Müasir İncəsənət
- *   Muzeyi» with Quliyev Rəhman.
- * - «Vasif»: the objects of the area managers Çingiz, Eldar, Sirus, Məmməd, Qədəş, Xəyal and Qulu.
+ * - «Quliyev Rəhman» and «Abbasov Elmir»: the objects in that area manager's name, the settlements apart, and «Müasir
+ *   İncəsənət Muzeyi» with Quliyev Rəhman.
+ * - «Azimzadə Vasif»: the objects of the area managers Çingiz, Eldar, Sirus, Məmməd, Qədəş, Xəyal and Qulu.
  *
  * Who manages an object comes from its location record (`areaLocations.json`, through `areaFinanceLinks.ts`) and from the
  * order workbook's «Cavabdeh şəxs» (v10, 2026-12-02), which agree; the owner said that «Rəhman» is Quliyev Rəhman. The
@@ -43,7 +44,7 @@ export const SITE_GROUPS: readonly SiteGroup[] = [
   },
   {
     id: 'elmir',
-    name: 'Elmir',
+    name: 'Abbasov Elmir',
     siteIds: [
       // With a pin in Abbasov Elmir's name. Balaxanı, also in that name, is one of the settlements.
       'axundov', 'hokumet-evi-ve-etrafi-parklar', 'milli-konservatoriya-qarsisi', 'muzey-merkezi', 'nerimanov-heykeli', 'parlament',
@@ -54,7 +55,7 @@ export const SITE_GROUPS: readonly SiteGroup[] = [
   },
   {
     id: 'vasif',
-    name: 'Vasif',
+    name: 'Azimzadə Vasif',
     siteIds: [
       'b-k-m', // Çingiz
       'h-e-m', // Eldar, Çingiz
@@ -90,3 +91,4 @@ export const presentGroups: readonly SiteGroup[] = [...sites.keys()].some((siteI
 
 /** A group's id from the address: one known, present group, or none. */
 export const readGroup = (value: string | null): SiteGroupId | undefined => presentGroups.find((group) => group.id === value)?.id
+

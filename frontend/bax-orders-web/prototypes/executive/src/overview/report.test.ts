@@ -3,7 +3,7 @@ import { buildFixture, useFixture } from '../test/fixture'
 
 /*
  * «Hesabat» on the fixture (see test/fixture.ts), its objects under ids the groups know — Alfa is Balaxanı (Qəsəbələr),
- * Beta Azərsu (Quliyev Rəhman), Delta F.M (Vasif), Gamma Qala baza (no group, never orders) — and one plant product added
+ * Beta Azərsu (Quliyev Rəhman), Delta F.M (Azimzadə Vasif), Gamma Qala baza (no group, never orders) — and one plant product added
  * under «Yaşıllıq › Bitkilər»: F.M orders plants outside the monthly package, 70 ₼ in May 2026 and 25 ₼ in May 2025.
  *
  * 2026 has figures January–November but July. Monthly orders: Balaxanı 120 a month, 200 in April (1.280 ₼); Azərsu 50
@@ -78,9 +78,9 @@ describe('the report: monthly orders', () => {
 describe('the report: outside-monthly orders, plants apart', () => {
   it('leaves plants out of «Aylıqdan kənar» and puts them in their own table', () => {
     const outside = buildReport(2026, 'kenar')
-    expect(shape(outside)).toEqual([['Qəsəbələr', 40, [['Balaxanı', 40]]], ['Vasif', 20, [['F.M', 20]]]])
+    expect(shape(outside)).toEqual([['Qəsəbələr', 40, [['Balaxanı', 40]]], ['Azimzadə Vasif', 20, [['F.M', 20]]]])
     const plants = buildReport(2026, 'bitki')
-    expect(shape(plants)).toEqual([['Vasif', 70, [['F.M', 70]]]])
+    expect(shape(plants)).toEqual([['Azimzadə Vasif', 70, [['F.M', 70]]]])
     expect(plants.values[4]).toBe(70)
     expect(plants.values[0]).toBe(0)
   })
