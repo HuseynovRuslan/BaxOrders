@@ -57,7 +57,7 @@
   /* Text on the teal accent (a chosen tab, a primary button). */
   --x-on-accent: #ffffff;
 
-  font-family: "Manrope", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   color: var(--x-ink);
   background: var(--x-bg);
 }
@@ -309,7 +309,7 @@
 .exec :is(.x-marker.is-quiet .x-pin-shape, .x-legend-pin.is-quiet) path { fill: var(--x-muted); }
 .exec :is(.x-marker.is-unlinked .x-pin-shape, .x-legend-pin.is-unlinked) path { fill: var(--x-surface); stroke: var(--x-ink-2); stroke-width: 2.4; }
 .exec :is(.x-marker.is-unlinked .x-pin-shape, .x-legend-pin.is-unlinked) circle { fill: var(--x-ink-2); }
-.exec .x-pin-glyph { fill: var(--x-surface); font: 800 14px/1 "Manrope", system-ui, sans-serif; }
+.exec .x-pin-glyph { fill: var(--x-surface); font: 800 14px/1 "Plus Jakarta Sans", system-ui, sans-serif; }
 .exec :is(.x-marker.is-unlinked, .x-legend-pin.is-unlinked) .x-pin-glyph { fill: var(--x-ink); }
 .exec :is(.x-marker.is-review .x-pin-shape, .x-legend-pin.is-review) path { stroke-dasharray: 3 2; stroke: var(--x-ink); }
 .exec .x-marker:hover .x-pin-shape,

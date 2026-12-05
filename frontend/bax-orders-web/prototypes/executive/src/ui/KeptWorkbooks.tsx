@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CircleCheck, Download, FileSpreadsheet, History, X } from 'lucide-react'
 import { quantity } from '../lib/format'
 import { saveExcel } from './backupDownload'
+import { Busy } from './loading'
 import { callApi, ErrorBox, KeyField, keyRequired, Outcome, ReopenButton, when, type Answer } from './ImportButton'
 
 /*
@@ -63,7 +64,7 @@ export function KeptWorkbooks({ editsSince }: { editsSince: number }) {
         </h3>
         <p className="text-xs text-(--x-muted)">Hər fayl serverdə saxlanır. Endirmək və geri qaytarmaq üçün Rəhbər kodu lazımdır.</p>
       </div>
-      {list.kind === 'loading' && <p className="text-(--x-muted)">Siyahı yüklənir…</p>}
+      {list.kind === 'loading' && <Busy className="text-(--x-muted)">Siyahı yüklənir</Busy>}
       {list.kind === 'error' && <p role="alert" className="text-(--x-danger)">Faylların siyahısı alınmadı: {list.message}</p>}
       {list.kind === 'ready' && list.items.length === 0 && <p className="text-(--x-muted)">Serverdə hələ saxlanmış Excel faylı yoxdur.</p>}
       {list.kind === 'ready' && list.items.length > 0 && (
@@ -237,9 +238,7 @@ function KeptDialog({ item, action, onClose }: { item: KeptWorkbook; action: 'do
         )}
 
         <div aria-live="polite">
-          {status.kind === 'busy' && (
-            <p className="text-sm text-ink-2">{status.step === 'download' ? 'Endirilir…' : status.step === 'check' ? 'Yoxlanılır…' : 'Qaytarılır…'}</p>
-          )}
+          {status.kind === 'busy' && <Busy>{status.step === 'download' ? 'Endirilir' : status.step === 'check' ? 'Yoxlanılır' : 'Qaytarılır'}</Busy>}
           {status.kind === 'error' && <ErrorBox message={status.message} details={status.details} />}
           {status.kind === 'checked' && <Outcome answer={status.answer} action="restore" done={false} />}
           {status.kind === 'done' && <Outcome answer={status.answer} action="restore" done />}

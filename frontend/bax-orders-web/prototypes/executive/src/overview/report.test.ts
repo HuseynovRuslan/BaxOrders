@@ -3,7 +3,7 @@ import { buildFixture, useFixture } from '../test/fixture'
 
 /*
  * «Hesabat» on the fixture (see test/fixture.ts), its objects under ids the groups know — Alfa is Balaxanı (Qəsəbələr),
- * Beta Azərsu (Quliyev Rəhman), Delta F.M (Vasif), Gamma Qala baza (no group, never orders) — and one plant product added
+ * Beta Azərsu (Quliyev Rəhman), Delta F.M (Azimzadə Vasif), Gamma Qala baza (no group, never orders) — and one plant product added
  * under «Yaşıllıq › Bitkilər»: F.M orders plants outside the monthly package, 70 ₼ in May 2026 and 25 ₼ in May 2025.
  *
  * 2026 has figures January–November but July. Monthly orders: Balaxanı 120 a month, 200 in April (1.280 ₼); Azərsu 50
@@ -61,7 +61,7 @@ describe('the report: monthly orders', () => {
   })
 
   it('narrows to one group', () => {
-    const group = buildReport(2026, 'ayliq', 'qesebeler')
+    const group = buildReport(2026, 'ayliq', ['qesebeler'])
     expect(shape(group)).toEqual([['Qəsəbələr', 1280, [['Balaxanı', 1280]]]])
     expect(group.total).toBe(1280)
   })
@@ -78,9 +78,9 @@ describe('the report: monthly orders', () => {
 describe('the report: outside-monthly orders, plants apart', () => {
   it('leaves plants out of «Aylıqdan kənar» and puts them in their own table', () => {
     const outside = buildReport(2026, 'kenar')
-    expect(shape(outside)).toEqual([['Qəsəbələr', 40, [['Balaxanı', 40]]], ['Vasif', 20, [['F.M', 20]]]])
+    expect(shape(outside)).toEqual([['Qəsəbələr', 40, [['Balaxanı', 40]]], ['Azimzadə Vasif', 20, [['F.M', 20]]]])
     const plants = buildReport(2026, 'bitki')
-    expect(shape(plants)).toEqual([['Vasif', 70, [['F.M', 70]]]])
+    expect(shape(plants)).toEqual([['Azimzadə Vasif', 70, [['F.M', 70]]]])
     expect(plants.values[4]).toBe(70)
     expect(plants.values[0]).toBe(0)
   })
@@ -101,6 +101,21 @@ describe('the report: outside-monthly orders, plants apart', () => {
     expect(explainMonths(2026, 'bitki')).toEqual([
       { month: 5, total: 70, parts: [{ id: 'yasilliq--bitkiler--movsumi-guller', name: 'Mövsümi güllər', root: null, amount: 70, share: 1 }], rest: { amount: 0, count: 0 } },
     ])
+  })
+
+  it('reads several groups at once, each with its subtotal, and adds them up to the chosen whole', () => {
+    const chosen = buildReport(2026, 'hamisi', ['qesebeler', 'vasif'])
+    expect(shape(chosen)).toEqual([['Qəsəbələr', 1320, [['Balaxanı', 1320]]], ['Azimzadə Vasif', 90, [['F.M', 90]]]])
+    expect(chosen.total).toBe(1410)
+    expect(chosen.vatTotal).toBe(253.8)
+    // Against the year before, both sides over the same groups: the sum of each group's own comparison.
+    const both = compareTable(2026, 'hamisi', ['qesebeler', 'vasif'])
+    const each = (['qesebeler', 'vasif'] as const).map((id) => compareTable(2026, 'hamisi', [id]))
+    expect(both.current).toBe(1410)
+    expect(both.previous).toBe(each[0].previous! + each[1].previous!)
+    expect(both.previous).toBe(1055)
+    // Every group chosen is the whole table.
+    expect(buildReport(2026, 'hamisi', ['qesebeler', 'quliyev-rehman', 'vasif', 'diger']).total).toBe(buildReport(2026, 'hamisi').total)
   })
 
   it('reads the table from the address, the monthly orders by default', () => {

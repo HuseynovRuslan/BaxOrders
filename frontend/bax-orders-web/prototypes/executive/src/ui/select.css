@@ -306,6 +306,45 @@
   .dd-check[data-hidden] {
     visibility: hidden;
   }
+
+  /* The dropdown for several choices (ui/MultiSelect.tsx): a box to tick on each row, and a line under «all». */
+  .dd-box {
+    display: grid;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    place-items: center;
+    border: 1.5px solid var(--dd-border-hover);
+    border-radius: 5px;
+    background: var(--dd-bg);
+    color: transparent;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  .dd-box svg {
+    width: 12px;
+    height: 12px;
+  }
+  .dd-box[data-checked] {
+    border-color: var(--dd-accent);
+    background: var(--dd-accent);
+    color: var(--dd-menu-bg);
+  }
+  .dd-option-meta {
+    flex-shrink: 0;
+    margin-left: 16px;
+    color: var(--dd-muted);
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .dd-multi-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--dd-menu-border);
+  }
 }
 
 @keyframes dd-in {
@@ -315,5 +354,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dd-menu { animation: none; }
-  .dd-trigger, .dd-chevron, .dd-option, .dd-group, .dd-field, .dd-field-toggle { transition: none; }
+  .dd-trigger, .dd-chevron, .dd-option, .dd-group, .dd-field, .dd-field-toggle, .dd-box { transition: none; }
 }

@@ -6,7 +6,7 @@ import { buildFixture, useFixture } from '../test/fixture'
 
 /*
  * The group filter on the fixture (see test/fixture.ts), its objects under ids the groups know: Alfa is Balaxanı
- * (Qəsəbələr), Beta Azərsu (Quliyev Rəhman), Delta F.M (Vasif) and Gamma Qala baza (in no group: «Digər obyektlər»).
+ * (Qəsəbələr), Beta Azərsu (Quliyev Rəhman), Delta F.M (Azimzadə Vasif) and Gamma Qala baza (in no group: «Digər obyektlər»).
  *
  * Monthly orders of 2026, January–November but July: Balaxanı 120 a month and 200 in April, 1.280 ₼; Azərsu 50 but in
  * March, 450 ₼; together 1.730 ₼. F.M has one outside-monthly order, 20 ₼ in January; Balaxanı one, 40 ₼ in May.
@@ -52,14 +52,14 @@ describe('the group filter: the figures', () => {
     expect(filterOptions(filters('obqrup=qesebeler'), 'monthly').sites.map((site) => site.name)).toEqual(['Balaxanı'])
     expect(filters('obqrup=qesebeler&obyekt=balaxani')).toMatchObject({ siteGroup: 'qesebeler', site: 'balaxani' })
     expect(filters('obqrup=qesebeler&obyekt=azersu')).toMatchObject({ siteGroup: 'qesebeler', site: undefined })
-    // «Elmir» has no object in these figures: it is no choice.
+    // «Abbasov Elmir» has no object in these figures: it is no choice.
     expect(filters('obqrup=elmir').siteGroup).toBeUndefined()
   })
 
   it('reads the same in «Ətraflı analiz», as a filter and as a direction', () => {
     const analysis = readAnalysis(new URLSearchParams('obqrup=qesebeler,vasif&setir=qrup&sutun=yox'))
     expect(analysis.facets.groups).toEqual(['qesebeler', 'vasif'])
-    expect(computePivot(analysis, 'all', 'previous').rows.map((row) => [row.name, row.total])).toEqual([['Qəsəbələr', 1320], ['Vasif', 20]])
+    expect(computePivot(analysis, 'all', 'previous').rows.map((row) => [row.name, row.total])).toEqual([['Qəsəbələr', 1320], ['Azimzadə Vasif', 20]])
     expect(facetOptions(analysis, 'all').groups.map((group) => group.amount)).toEqual([1320, 450, 20, 0])
     expect(facetOptions(analysis, 'all').sites.map((site) => site.name)).toEqual(['Balaxanı', 'F.M'])
     expect(readAnalysis(new URLSearchParams('obqrup=vasif&obyekt=balaxani')).facets.sites).toEqual([])
@@ -72,7 +72,7 @@ describe('the group filter: the screens', () => {
     expect(card(/^Aylıq sifarişlər/)).toHaveTextContent('1.730 ₼')
     await userEvent.click(screen.getByRole('combobox', { name: 'Obyekt qrupu' }))
     expect(within(await screen.findByRole('listbox', { name: 'Obyekt qrupu' })).getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Hamısı', 'Qəsəbələr · 1.280 ₼', 'Quliyev Rəhman · 450 ₼', 'Vasif · bu filtrdə yoxdur', 'Digər obyektlər · bu filtrdə yoxdur',
+      'Hamısı', 'Qəsəbələr · 1.280 ₼', 'Quliyev Rəhman · 450 ₼', 'Azimzadə Vasif · bu filtrdə yoxdur', 'Digər obyektlər · bu filtrdə yoxdur',
     ])
     await userEvent.click(screen.getByRole('option', { name: 'Quliyev Rəhman · 450 ₼' }))
     expect(router.state.location.search).toBe('?obqrup=quliyev-rehman')

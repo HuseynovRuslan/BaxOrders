@@ -5,16 +5,106 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>BaxOrders · Rəhbərlik paneli</title>
+    <script>
+      // The reader's light or dark (src/ui/theme.tsx keeps it), before the first paint: a dark page never flashes white.
+      try {
+        var theme = localStorage.getItem('baxorders-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch (error) {
+        // No storage: the page follows the device.
+      }
+    </script>
+    <style>
+      /*
+       * The first screen (03 · Morph Grid, owner 2026-12-05), drawn before any script or stylesheet arrives: the page's
+       * ground in the reader's theme and four rounded tiles turned 45°, each growing and lighting in turn, clockwise. No
+       * words on screen; a screen reader hears «Yüklənir». The app fades it out once its first screen is drawn.
+       */
+      .boot {
+        --boot-tile: #6e87a6;
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        background: #f1f4f8 radial-gradient(1100px 520px at 50% -160px, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0) 70%) no-repeat;
+        transition: opacity 220ms ease-out;
+      }
+      .boot.boot-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-grid {
+        display: grid;
+        grid-template-columns: 19px 19px;
+        gap: 5px;
+        transform: rotate(45deg);
+        animation: boot-in 220ms ease-out 80ms backwards;
+      }
+      .boot-grid > i {
+        width: 19px;
+        height: 19px;
+        border-radius: 4px;
+        background: var(--boot-tile);
+        animation: boot-morph 1.8s ease-in-out infinite backwards;
+      }
+      /* Clockwise round the grid: top left, top right, bottom right, bottom left. */
+      .boot-grid > i:nth-child(2) { animation-delay: 150ms; }
+      .boot-grid > i:nth-child(4) { animation-delay: 300ms; }
+      .boot-grid > i:nth-child(3) { animation-delay: 450ms; }
+      @keyframes boot-morph {
+        0%, 100% { transform: scale(0.65); opacity: 0.35; }
+        50% { transform: scale(1); opacity: 1; }
+      }
+      @keyframes boot-in {
+        from { opacity: 0; }
+      }
+      .boot-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      /* The dark theme's navy ground, as the app's page (.app-canvas), and the muted blue-grey of its text. */
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]):has(> body > .boot) { background: #0b1520; color-scheme: dark; }
+        :root:not([data-theme="light"]) .boot {
+          --boot-tile: #8da4c0;
+          background: radial-gradient(1100px 560px at 50% -140px, rgb(16 38 55 / 0.95), rgb(16 38 55 / 0) 72%), #0b1520 linear-gradient(180deg, #0b1520 0%, #0a1620 50%, #09151e 100%);
+        }
+      }
+      :root[data-theme="dark"]:has(> body > .boot) { background: #0b1520; color-scheme: dark; }
+      :root[data-theme="dark"] .boot {
+        --boot-tile: #8da4c0;
+        background: radial-gradient(1100px 560px at 50% -140px, rgb(16 38 55 / 0.95), rgb(16 38 55 / 0) 72%), #0b1520 linear-gradient(180deg, #0b1520 0%, #0a1620 50%, #09151e 100%);
+      }
+      /* Reduced motion: the grid stands still, lit clockwise from the top. */
+      @media (prefers-reduced-motion: reduce) {
+        .boot, .boot-grid, .boot-grid > i { transition: none; animation: none; }
+        .boot-grid > i { transform: scale(0.82); }
+        .boot-grid > i:nth-child(2) { opacity: 0.75; }
+        .boot-grid > i:nth-child(4) { opacity: 0.55; }
+        .boot-grid > i:nth-child(3) { opacity: 0.4; }
+      }
+    </style>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2312263a'/%3E%3Crect x='5' y='14' width='3' height='5' rx='1' fill='%23c9dde3'/%3E%3Crect x='10.5' y='9' width='3' height='10' rx='1' fill='%23c9dde3'/%3E%3Crect x='16' y='5' width='3' height='14' rx='1' fill='%237fc4c7'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Manrope:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     />
   </head>
   <body>
-    <div id="root"><p style="margin:4rem auto;max-width:20rem;text-align:center;font:15px system-ui,sans-serif;color:#5a6a70">Yüklənir…</p></div>
+    <!-- The first screen while the figures and the app arrive; the app takes it away (src/ui/loading.tsx). -->
+    <div id="boot" class="boot" role="status">
+      <span class="boot-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="boot-label">Yüklənir</span>
+    </div>
+    <div id="root" aria-busy="true"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

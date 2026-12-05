@@ -1,7 +1,7 @@
 /*
  * The year and month screens in the chosen «Modern Analytics» style. Its neutrals are the app's own (paper, lines, ink), so it sits
  * in the same frame as every other screen; what is its own is the data colour — a cobalt for the months, a mint for
- * approval — and its type, Manrope. Red and green stay the cost directions and amber stays
+ * approval — and its type, Plus Jakarta Sans. Red and green stay the cost directions and amber stays
  * «waiting for approval», as everywhere in the prototype.
  */
 .year-view,
@@ -29,7 +29,7 @@
   --y-action-hover: #e4ecf8;
   /* The shadow a sticky column casts on what is scrolled under it. */
   --y-edge: rgb(15 33 51 / 0.24);
-  font-family: "Manrope", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   color: var(--y-ink);
 }
 

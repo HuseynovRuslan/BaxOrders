@@ -5,7 +5,7 @@ import { groupOfSite, presentGroups, readGroup, SITE_GROUPS, type SiteGroupId } 
 
 describe('the groups of objects', () => {
   it('lists the owner’s four groups and the rest, each object in one group at most', () => {
-    expect(SITE_GROUPS.map((group) => group.name)).toEqual(['Qəsəbələr', 'Quliyev Rəhman', 'Elmir', 'Vasif', 'Digər obyektlər'])
+    expect(SITE_GROUPS.map((group) => group.name)).toEqual(['Qəsəbələr', 'Quliyev Rəhman', 'Abbasov Elmir', 'Azimzadə Vasif', 'Digər obyektlər'])
     expect(SITE_GROUPS.map((group) => group.siteIds.length)).toEqual([4, 30, 13, 12, 0])
     const listed = SITE_GROUPS.flatMap((group) => group.siteIds)
     expect(new Set(listed).size).toBe(listed.length)
