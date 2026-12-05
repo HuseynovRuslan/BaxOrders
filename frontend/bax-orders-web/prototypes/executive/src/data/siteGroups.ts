@@ -92,3 +92,18 @@ export const presentGroups: readonly SiteGroup[] = [...sites.keys()].some((siteI
 /** A group's id from the address: one known, present group, or none. */
 export const readGroup = (value: string | null): SiteGroupId | undefined => presentGroups.find((group) => group.id === value)?.id
 
+/**
+ * Several groups from the address, written as «Ətraflı analiz» writes them (`qesebeler,vasif`): the known, present ones,
+ * in the groups' own order. None is every object — and so is every group: they always add up to the whole.
+ */
+export function readGroups(value: string | null): SiteGroupId[] {
+  const asked = new Set((value ?? '').split(','))
+  const chosen = presentGroups.filter((group) => asked.has(group.id)).map((group) => group.id)
+  return chosen.length === presentGroups.length ? [] : chosen
+}
+
+/** Groups for the address: in the groups' own order, and nothing for every object. */
+export function groupsValue(ids: readonly string[]): string | null {
+  const chosen = presentGroups.filter((group) => ids.includes(group.id)).map((group) => group.id)
+  return chosen.length === 0 || chosen.length === presentGroups.length ? null : chosen.join(',')
+}
