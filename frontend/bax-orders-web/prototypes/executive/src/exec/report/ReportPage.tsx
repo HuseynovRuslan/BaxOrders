@@ -47,9 +47,10 @@ export function ReportPage() {
   const groupId = readGroup(params.get(siteGroupParam))
 
   const view = useMemo(() => {
-    const cards = REPORT_TABLES.map((table) => ({ table, report: buildReport(year, table.id, groupId), comparison: compareTable(year, table.id, groupId) }))
+    const chosen = groupId ? [groupId] : []
+    const cards = REPORT_TABLES.map((table) => ({ table, report: buildReport(year, table.id, chosen), comparison: compareTable(year, table.id, chosen) }))
     const report = cards.find((card) => card.table.id === tableId)!.report
-    return { cards, report, pairs: tableMonthPairs(year, tableId, groupId), explained: tableId === 'kenar' || tableId === 'bitki' ? explainMonths(year, tableId, groupId) : [] }
+    return { cards, report, pairs: tableMonthPairs(year, tableId, chosen), explained: tableId === 'kenar' || tableId === 'bitki' ? explainMonths(year, tableId, chosen) : [] }
   }, [year, tableId, groupId])
 
   // A new choice is a new reading of the same page: it replaces the entry and keeps the scroll.

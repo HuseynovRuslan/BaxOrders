@@ -61,7 +61,7 @@ describe('the report: monthly orders', () => {
   })
 
   it('narrows to one group', () => {
-    const group = buildReport(2026, 'ayliq', 'qesebeler')
+    const group = buildReport(2026, 'ayliq', ['qesebeler'])
     expect(shape(group)).toEqual([['Qəsəbələr', 1280, [['Balaxanı', 1280]]]])
     expect(group.total).toBe(1280)
   })
@@ -101,6 +101,21 @@ describe('the report: outside-monthly orders, plants apart', () => {
     expect(explainMonths(2026, 'bitki')).toEqual([
       { month: 5, total: 70, parts: [{ id: 'yasilliq--bitkiler--movsumi-guller', name: 'Mövsümi güllər', root: null, amount: 70, share: 1 }], rest: { amount: 0, count: 0 } },
     ])
+  })
+
+  it('reads several groups at once, each with its subtotal, and adds them up to the chosen whole', () => {
+    const chosen = buildReport(2026, 'hamisi', ['qesebeler', 'vasif'])
+    expect(shape(chosen)).toEqual([['Qəsəbələr', 1320, [['Balaxanı', 1320]]], ['Azimzadə Vasif', 90, [['F.M', 90]]]])
+    expect(chosen.total).toBe(1410)
+    expect(chosen.vatTotal).toBe(253.8)
+    // Against the year before, both sides over the same groups: the sum of each group's own comparison.
+    const both = compareTable(2026, 'hamisi', ['qesebeler', 'vasif'])
+    const each = (['qesebeler', 'vasif'] as const).map((id) => compareTable(2026, 'hamisi', [id]))
+    expect(both.current).toBe(1410)
+    expect(both.previous).toBe(each[0].previous! + each[1].previous!)
+    expect(both.previous).toBe(1055)
+    // Every group chosen is the whole table.
+    expect(buildReport(2026, 'hamisi', ['qesebeler', 'quliyev-rehman', 'vasif', 'diger']).total).toBe(buildReport(2026, 'hamisi').total)
   })
 
   it('reads the table from the address, the monthly orders by default', () => {

@@ -67,18 +67,26 @@ export const readReportTable = (value: string | null): ReportTableId => REPORT_T
 const round2 = (value: number) => Math.round(value * 100) / 100
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1)
 
-/** The month's lines of one table, narrowed to a group of objects when one is chosen. */
-function tableLines(year: number, month: number, table: ReportTable, groupId?: SiteGroupId): Line[] {
+/**
+ * Groups of objects to read: none is every object. The owner may choose several at once (2026-12-05); a group's objects
+ * are an explicit list (`siteGroups.ts`), so the chosen groups never share an object and their sum is the table's.
+ */
+export type GroupChoice = readonly SiteGroupId[]
+
+const inGroups = (siteId: string, groupIds: GroupChoice) => groupIds.length === 0 || groupIds.includes(groupOfSite(siteId))
+
+/** The month's lines of one table, narrowed to the chosen groups of objects. */
+function tableLines(year: number, month: number, table: ReportTable, groupIds: GroupChoice): Line[] {
   if (!hasMonth(year, month)) return []
-  return linesIn(year, month, { kind: 'all' }).filter((line) => table.matches(line) && (!groupId || groupOfSite(line.siteId) === groupId))
+  return linesIn(year, month, { kind: 'all' }).filter((line) => table.matches(line) && inGroups(line.siteId, groupIds))
 }
 
 const sumOf = (lines: readonly Line[]) => round2(lines.reduce((total, line) => total + line.amount, 0))
 
 /** One table over some months of a year. */
-export function tableAmount(year: number, months: readonly number[], tableId: ReportTableId, groupId?: SiteGroupId): number {
+export function tableAmount(year: number, months: readonly number[], tableId: ReportTableId, groupIds: GroupChoice = []): number {
   const table = reportTable(tableId)
-  return round2(months.reduce((total, month) => total + sumOf(tableLines(year, month, table, groupId)), 0))
+  return round2(months.reduce((total, month) => total + sumOf(tableLines(year, month, table, groupIds)), 0))
 }
 
 /* ---- The table ------------------------------------------------------------------------------------------------------ */
@@ -136,7 +144,7 @@ const add = (values: readonly (number | null)[]) => round2(values.reduce<number>
  * The year's table, object by month. An object is in it when it has a line of the table in the year — a free line from
  * the internal store as well; in a month with figures and no line of its own it shows a real 0.
  */
-export function buildReport(year: number, tableId: ReportTableId, groupId?: SiteGroupId): Report {
+export function buildReport(year: number, tableId: ReportTableId, groupIds: GroupChoice = []): Report {
   const table = reportTable(tableId)
   const months: ReportMonth[] = MONTHS.map((month) => {
     const hasData = hasMonth(year, month)
@@ -144,7 +152,7 @@ export function buildReport(year: number, tableId: ReportTableId, groupId?: Site
   })
   const bySite = new Map<string, number[]>()
   for (const month of MONTHS) {
-    for (const line of tableLines(year, month, table, groupId)) {
+    for (const line of tableLines(year, month, table, groupIds)) {
       let values = bySite.get(line.siteId)
       if (!values) bySite.set(line.siteId, (values = MONTHS.map(() => 0)))
       values[month - 1] += line.amount
@@ -154,7 +162,7 @@ export function buildReport(year: number, tableId: ReportTableId, groupId?: Site
 
   const groups: ReportGroup[] = []
   for (const group of SITE_GROUPS) {
-    if (groupId && group.id !== groupId) continue
+    if (groupIds.length > 0 && !groupIds.includes(group.id)) continue
     const rows = [...bySite]
       .filter(([siteId]) => groupOfSite(siteId) === group.id)
       .map(([siteId, values]): ReportRow => {
@@ -203,22 +211,22 @@ export interface TableComparison {
   pct: number | null
 }
 
-export function compareTable(year: number, tableId: ReportTableId, groupId?: SiteGroupId): TableComparison {
+export function compareTable(year: number, tableId: ReportTableId, groupIds: GroupChoice = []): TableComparison {
   const previousYear = previousYearOf(year)
   const months = MONTHS.filter((month) => hasMonth(year, month))
   const aligned = previousYear === null ? [] : months.filter((month) => hasMonth(previousYear, month))
-  const current = tableAmount(year, aligned, tableId, groupId)
-  const previous = previousYear === null || aligned.length === 0 ? null : tableAmount(previousYear, aligned, tableId, groupId)
+  const current = tableAmount(year, aligned, tableId, groupIds)
+  const previous = previousYear === null || aligned.length === 0 ? null : tableAmount(previousYear, aligned, tableId, groupIds)
   const delta = previous === null ? null : round2(current - previous)
   return { previousYear, aligned, current, previous, delta, pct: previous ? (current - previous) / previous : null }
 }
 
 /** Each reporting month of the table against the same month of the year before: the chart's pairs (`MonthPair`). */
-export function tableMonthPairs(year: number, tableId: ReportTableId, groupId?: SiteGroupId) {
+export function tableMonthPairs(year: number, tableId: ReportTableId, groupIds: GroupChoice = []) {
   const previousYear = previousYearOf(year)
   return MONTHS.filter((month) => hasMonth(year, month)).map((month) => {
-    const current = tableAmount(year, [month], tableId, groupId)
-    const previous = previousYear !== null && hasMonth(previousYear, month) ? tableAmount(previousYear, [month], tableId, groupId) : null
+    const current = tableAmount(year, [month], tableId, groupIds)
+    const previous = previousYear !== null && hasMonth(previousYear, month) ? tableAmount(previousYear, [month], tableId, groupIds) : null
     const delta = previous === null ? null : round2(current - previous)
     return {
       month,
@@ -258,14 +266,14 @@ export interface MonthExplanation {
  * categories — middle categories («Yaşıllıq texnikası», «Fərdi mühafizə vasitələri»), or for plants the kind of plant —
  * largest first, and what the others add. A month without orders of the table is left out.
  */
-export function explainMonths(year: number, tableId: ReportTableId, groupId?: SiteGroupId, limit = 3): MonthExplanation[] {
+export function explainMonths(year: number, tableId: ReportTableId, groupIds: GroupChoice = [], limit = 3): MonthExplanation[] {
   const table = reportTable(tableId)
   const keyOf = (line: Line) => {
     const product = products.get(line.productId)
     return (tableId === 'bitki' ? product?.leafId : product?.midId) ?? ''
   }
   return MONTHS.flatMap((month) => {
-    const lines = tableLines(year, month, table, groupId)
+    const lines = tableLines(year, month, table, groupIds)
     const sums = new Map<string, number>()
     for (const line of lines) sums.set(keyOf(line), (sums.get(keyOf(line)) ?? 0) + line.amount)
     const total = sumOf(lines)
