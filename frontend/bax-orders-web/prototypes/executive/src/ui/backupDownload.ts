@@ -37,7 +37,7 @@ export function useBackupDownload() {
     setState({ kind: 'busy' })
     try {
       const { siteBackup } = await import('../data/backup')
-      // A moment for «Hazırlanır…» to show before the file is made in one go.
+      // A moment for «Hazırlanır» and its indicator to show before the file is made in one go.
       await new Promise((resolve) => window.setTimeout(resolve, 0))
       const { bytes, fileName, lines } = siteBackup(new Date())
       saveExcel(bytes, fileName)

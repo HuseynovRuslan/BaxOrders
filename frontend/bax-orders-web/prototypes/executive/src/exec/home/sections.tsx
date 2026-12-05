@@ -14,6 +14,7 @@ import {
 import type { Insight } from '../../overview/insights'
 import { sourceInfo } from '../../overview/status'
 import { useBackupDownload } from '../../ui/backupDownload'
+import { ActivityIndicator } from '../../ui/loading'
 import { importEnabled } from '../../ui/ImportButton'
 import { KeptWorkbooks } from '../../ui/KeptWorkbooks'
 import { CardTitle, ChangeChip, Swatch } from '../ui'
@@ -444,8 +445,8 @@ export function UpdateHistory() {
             aria-describedby="backup-status"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-(--x-line-2) bg-(--x-surface) px-3.5 text-sm font-semibold text-(--x-ink) transition-colors hover:bg-(--x-band) disabled:cursor-progress disabled:opacity-70 motion-reduce:transition-none"
           >
-            <Download aria-hidden="true" className="size-4" strokeWidth={2.2} />
-            {busy ? 'Hazırlanır…' : 'Excel kimi endir'}
+            {busy ? <ActivityIndicator /> : <Download aria-hidden="true" className="size-4" strokeWidth={2.2} />}
+            {busy ? 'Hazırlanır' : 'Excel kimi endir'}
           </button>
           <button
             type="button"

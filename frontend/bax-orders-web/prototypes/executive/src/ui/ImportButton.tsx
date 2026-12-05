@@ -3,7 +3,7 @@ import { Download, Upload, X } from 'lucide-react'
 import { approvalIn, LEGACY_YEAR } from '../data/model'
 import { money, monthName, monthNames, signedMoney } from '../lib/format'
 import { useBackupDownload } from './backupDownload'
-import { Busy } from './loading'
+import { ActivityIndicator, Busy } from './loading'
 import './select.css'
 
 /**
@@ -217,8 +217,8 @@ function BackupBeforeImport() {
           aria-describedby="import-backup-status"
           className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line-2 bg-paper px-3 text-sm font-semibold text-ink transition-colors hover:bg-stone-2 disabled:cursor-progress disabled:opacity-70"
         >
-          <Download aria-hidden="true" className="size-4 shrink-0" />
-          {busy ? 'Hazırlanır…' : 'Hazırkı məlumatı Excel kimi endir'}
+          {busy ? <ActivityIndicator /> : <Download aria-hidden="true" className="size-4 shrink-0" />}
+          {busy ? 'Hazırlanır' : 'Hazırkı məlumatı Excel kimi endir'}
         </button>
         <p id="import-backup-status" aria-live="polite" className="min-w-0 break-words">
           {state.kind === 'done' && <span className="text-down">Endirildi: «{state.fileName}»</span>}
