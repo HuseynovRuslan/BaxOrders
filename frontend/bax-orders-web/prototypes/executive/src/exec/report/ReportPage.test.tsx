@@ -83,6 +83,57 @@ describe('«Hesabat»', () => {
     expect(cellsOf('Cəmi').at(-1)).toBe('1.280')
   })
 
+  it('chooses several groups at once, each with its subtotal, and «Bütün obyektlər» again', async () => {
+    const router = await open('/hesabat?cedvel=hamisi')
+    const control = screen.getByRole('combobox', { name: 'Obyekt qrupu' })
+    expect(control).toHaveTextContent('Bütün obyektlər')
+    await userEvent.click(control)
+    const list = screen.getByRole('listbox', { name: 'Obyekt qrupu' })
+    expect(list).toHaveAttribute('aria-multiselectable', 'true')
+    // Each choice says what it holds in the table on screen; a group without its orders says so, not «0 ₼».
+    const options = within(list).getAllByRole('option')
+    expect(options.map((option) => option.textContent?.replace(/\s+/g, ' '))).toEqual([
+      'Bütün obyektlər1.860 ₼', 'Qəsəbələr1.320 ₼', 'Quliyev Rəhman450 ₼', 'Azimzadə Vasif90 ₼', 'Digər obyektlərsifariş yoxdur',
+    ])
+    expect(options[0]).toHaveAttribute('aria-selected', 'true')
+
+    await userEvent.click(within(list).getByRole('option', { name: /Qəsəbələr/ }))
+    // The list stays open for the next tick.
+    await userEvent.click(screen.getByRole('option', { name: /Azimzadə Vasif/ }))
+    expect(router.state.location.search).toBe('?cedvel=hamisi&obqrup=qesebeler%2Cvasif')
+    expect(control).toHaveTextContent('2 qrup')
+    expect(screen.getByRole('option', { name: /Qəsəbələr/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('option', { name: /Bütün obyektlər/ })).toHaveAttribute('aria-selected', 'false')
+    // Both groups with their subtotals, nothing of the others; the page says which groups it is.
+    expect(within(table()).getByRole('button', { name: /Qəsəbələr/ })).toBeInTheDocument()
+    expect(within(table()).getByRole('button', { name: /Azimzadə Vasif/ })).toBeInTheDocument()
+    expect(within(table()).queryByRole('rowheader', { name: /Azərsu/ })).not.toBeInTheDocument()
+    expect(cellsOf('Cəmi').at(-1)).toBe('1.410')
+    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toHaveTextContent('Qəsəbələr, Azimzadə Vasif')
+
+    await userEvent.click(screen.getByRole('option', { name: /Bütün obyektlər/ }))
+    expect(router.state.location.search).toBe('?cedvel=hamisi')
+    expect(cellsOf('Cəmi').at(-1)).toBe('1.860')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('ticks groups from the keyboard and reads them from the address in their own order', async () => {
+    const router = await open('/hesabat?obqrup=vasif,qesebeler,nese')
+    const control = screen.getByRole('combobox', { name: 'Obyekt qrupu' })
+    expect(control).toHaveTextContent('2 qrup')
+    expect(control).toHaveAttribute('title', 'Qəsəbələr, Azimzadə Vasif')
+    control.focus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown} ')
+    // «Quliyev Rəhman» too: every group but «Digər obyektlər».
+    expect(router.state.location.search).toBe('?obqrup=qesebeler%2Cquliyev-rehman%2Cvasif')
+    expect(control).toHaveFocus()
+    // The last one ticked is every group: every object again.
+    await userEvent.keyboard('{End} ')
+    expect(router.state.location.search).toBe('')
+    expect(control).toHaveTextContent('Bütün obyektlər')
+  })
+
   it('folds every group to its subtotal and back', async () => {
     await open('/hesabat')
     await userEvent.click(screen.getByRole('button', { name: 'Yalnız qruplar' }))

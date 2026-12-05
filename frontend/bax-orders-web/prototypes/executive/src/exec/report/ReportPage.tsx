@@ -4,9 +4,10 @@ import {
   CalendarDays, ChevronDown, CircleCheck, Clock3, FileSpreadsheet, ListTree, MessageSquareText, PackagePlus, Sigma, Sprout, Users, type LucideIcon,
 } from 'lucide-react'
 import { YEARS } from '../../data/model'
-import { presentGroups, readGroup, type SiteGroupId } from '../../data/siteGroups'
+import { groupName, groupsValue, presentGroups, readGroups, type SiteGroupId } from '../../data/siteGroups'
 import { money, moneyParts, monthName, shortMonthNames } from '../../lib/format'
 import { siteGroupParam } from '../../lib/links'
+import { MultiSelect } from '../../ui/MultiSelect'
 import { updatedText } from '../../lib/year'
 import { hasYear, overviewLinks } from '../../overview/links'
 import { approvalDrifts, latestYear, longRange, reportingYears, shortRange } from '../../overview/metrics'
@@ -44,14 +45,17 @@ export function ReportPage() {
   const asked = Number(params.get(yearParam))
   const year = years.includes(asked) ? asked : latest
   const tableId = readReportTable(params.get(tableParam))
-  const groupId = readGroup(params.get(siteGroupParam))
+  // Several groups may be chosen (owner, 2026-12-05); none is every object.
+  const groupKey = readGroups(params.get(siteGroupParam)).join(',')
+  const groupIds = useMemo(() => (groupKey ? (groupKey.split(',') as SiteGroupId[]) : []), [groupKey])
 
   const view = useMemo(() => {
-    const chosen = groupId ? [groupId] : []
-    const cards = REPORT_TABLES.map((table) => ({ table, report: buildReport(year, table.id, chosen), comparison: compareTable(year, table.id, chosen) }))
+    const cards = REPORT_TABLES.map((table) => ({ table, report: buildReport(year, table.id, groupIds), comparison: compareTable(year, table.id, groupIds) }))
     const report = cards.find((card) => card.table.id === tableId)!.report
-    return { cards, report, pairs: tableMonthPairs(year, tableId, chosen), explained: tableId === 'kenar' || tableId === 'bitki' ? explainMonths(year, tableId, chosen) : [] }
-  }, [year, tableId, groupId])
+    return { cards, report, pairs: tableMonthPairs(year, tableId, groupIds), explained: tableId === 'kenar' || tableId === 'bitki' ? explainMonths(year, tableId, groupIds) : [] }
+  }, [year, tableId, groupIds])
+  // Each group's amount in the chosen table, beside its name in the list: what choosing it would show.
+  const whole = useMemo(() => buildReport(year, tableId), [year, tableId])
 
   // A new choice is a new reading of the same page: it replaces the entry and keeps the scroll.
   function write(changes: Record<string, string | null>) {
@@ -73,11 +77,17 @@ export function ReportPage() {
   }
 
   const table = reportTable(tableId)
+  const groupNames = groupIds.map(groupName)
+  const groupAmount = (id: SiteGroupId) => {
+    const total = whole.groups.find((group) => group.id === id)?.total ?? 0
+    return total > 0 ? money(total) : 'sifariş yoxdur'
+  }
   return (
     <>
       <Header
         year={year}
         months={view.cards[0].report}
+        groups={groupNames}
         filters={(
           <>
             <FilterSelect
@@ -88,13 +98,20 @@ export function ReportPage() {
               onChange={(value) => write({ [yearParam]: Number(value) === latest ? null : value })}
             />
             {presentGroups.length > 0 && (
-              <FilterSelect
-                icon={Users}
-                label="Obyekt qrupu"
-                value={groupId ?? ''}
-                options={[{ value: '', label: 'Bütün obyektlər' }, ...presentGroups.map((group) => ({ value: group.id, label: group.name }))]}
-                onChange={(value) => write({ [siteGroupParam]: value || null })}
-              />
+              <span className="inline-flex min-w-0">
+                <MultiSelect
+                  icon={Users}
+                  prefix="Obyekt qrupu:"
+                  label="Obyekt qrupu"
+                  allLabel="Bütün obyektlər"
+                  allMeta={money(whole.total)}
+                  values={groupIds}
+                  options={presentGroups.map((group) => ({ value: group.id, label: group.name, meta: groupAmount(group.id) }))}
+                  many={(count) => `${count} qrup`}
+                  onChange={(values) => write({ [siteGroupParam]: groupsValue(values) })}
+                  className="min-w-0 text-[15px]"
+                />
+              </span>
             )}
           </>
         )}
@@ -104,7 +121,7 @@ export function ReportPage() {
 
       <div id="report-panel" role="tabpanel" aria-labelledby={`report-tab-${tableId}`} className="flex flex-col gap-5">
         <YoyChart
-          key={`${year}-${tableId}-${groupId ?? ''}`}
+          key={`${year}-${tableId}-${groupKey}`}
           pairs={view.pairs}
           focusYear={year}
           previousYear={view.cards[0].comparison.previousYear}
@@ -112,9 +129,9 @@ export function ReportPage() {
           title="Aylar üzrə"
           subtitle={`${chartNames[tableId]} · ƏDV-siz`}
         />
-        <ReportTableCard report={view.report} groupId={groupId} />
+        <ReportTableCard report={view.report} groupNames={groupNames} />
         {view.explained.length > 0 && <Explanation tableId={tableId} year={year} months={view.explained} />}
-        <Notes report={view.report} groupId={groupId} cards={view.cards} />
+        <Notes report={view.report} filtered={groupIds.length > 0} cards={view.cards} />
       </div>
     </>
   )
@@ -122,7 +139,7 @@ export function ReportPage() {
 
 /* ---- Header ----------------------------------------------------------------------------------------------------------- */
 
-function Header({ year, months, filters }: { year: number | null; months?: Report; filters?: ReactNode }) {
+function Header({ year, months, groups = [], filters }: { year: number | null; months?: Report; groups?: readonly string[]; filters?: ReactNode }) {
   const approved = months?.months.filter((month) => month.status === 'approved').map((month) => month.month) ?? []
   const pending = months?.months.filter((month) => month.status === 'pending').map((month) => month.month) ?? []
   return (
@@ -133,6 +150,7 @@ function Header({ year, months, filters }: { year: number | null; months?: Repor
         </h1>
         <p className="mt-1.5 text-lg text-(--x-ink-2)">
           {year === null ? 'Ərazilər və aylar üzrə sifarişlər' : <><span className="tnum font-bold text-(--x-ink)">{year}</span> · ərazilər və aylar üzrə sifarişlər</>}
+          {groups.length > 0 && <> · <span className="font-semibold text-(--x-ink)">{groups.join(', ')}</span></>}
         </p>
         {year !== null && (approved.length > 0 || pending.length > 0) && (
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
@@ -280,7 +298,7 @@ function useTableBox() {
 /** A cell's figure: whole manats, «<1» for less than one; the heading says «₼». */
 const cellText = (value: number) => (value > 0 && value < 0.5 ? '<1' : moneyParts(Math.round(value)).whole)
 
-function ReportTableCard({ report, groupId }: { report: Report; groupId: SiteGroupId | undefined }) {
+function ReportTableCard({ report, groupNames }: { report: Report; groupNames: readonly string[] }) {
   const { region, table, boxed, scrolled } = useTableBox()
   const [folded, setFolded] = useState<ReadonlySet<SiteGroupId>>(new Set())
   const grouped = report.groups.length > 1
@@ -407,7 +425,12 @@ function ReportTableCard({ report, groupId }: { report: Report; groupId: SiteGro
           </tfoot>
         </table>
       </div>
-      {groupId && <p className="mt-2 px-2 text-xs text-(--x-muted)">Yalnız seçilmiş qrupun obyektləri: cəmlər də bu qrupundur.</p>}
+      {groupNames.length === 1 && <p className="mt-2 px-2 text-xs text-(--x-muted)">Yalnız «{groupNames[0]}» qrupunun obyektləri: Cəmi, ƏDV və Yekun da bu qrupundur.</p>}
+      {groupNames.length > 1 && (
+        <p className="mt-2 px-2 text-xs text-(--x-muted)">
+          Yalnız seçilmiş {groupNames.length} qrupun obyektləri ({groupNames.join(', ')}): Cəmi, ƏDV və Yekun da bu qrupların cəmidir.
+        </p>
+      )}
     </section>
   )
 }
@@ -533,13 +556,13 @@ function Explanation({ tableId, year, months }: { tableId: ReportTableId; year: 
 
 /* ---- How to read it ---------------------------------------------------------------------------------------------------- */
 
-function Notes({ report, groupId, cards }: { report: Report; groupId: SiteGroupId | undefined; cards: readonly TableCard[] }) {
+function Notes({ report, filtered, cards }: { report: Report; filtered: boolean; cards: readonly TableCard[] }) {
   const { year, table } = report
   const missing = report.months.filter((month) => !month.hasData).map((month) => month.month)
   const running = report.months.find((month) => month.inProgress)?.month ?? null
   const approved = report.months.filter((month) => month.status === 'approved').map((month) => month.month)
   const pending = report.months.filter((month) => month.status === 'pending').map((month) => month.month)
-  const drifts = table.id === 'ayliq' && !groupId ? approvalDrifts(year, approved) : []
+  const drifts = table.id === 'ayliq' && !filtered ? approvalDrifts(year, approved) : []
   const totalOf = (id: ReportTableId) => cards.find((card) => card.table.id === id)!.report.total
   const items: ReactNode[] = [
     <>Məbləğlər ƏDV-siz göstərilir: ƏDV = Cəmi × {Math.round(VAT_RATE * 100)}%, Yekun = Cəmi + ƏDV — Excel-in «Titul» vərəqindəki kimi.</>,
@@ -557,7 +580,7 @@ function Notes({ report, groupId, cards }: { report: Report; groupId: SiteGroupI
   if (table.id === 'hamisi') items.push(<>Hamısı: aylıq, aylıqdan kənar və bitki cədvəllərinin cəmi — ümumi xərcdir, təsdiq ediləcək məbləğ deyil.</>)
   if (missing.length) items.push(<>{longRange(missing)}: {year} ilində məlumat yoxdur — sıfır deyil, boş göstərilir.</>)
   if (running !== null) items.push(<>{monthName(running)} {year} davam edir: məbləğ hələ arta bilər.</>)
-  if (!groupId && report.groups.length > 1) items.push(<>Obyektlər «Obyekt qrupu» üzrə qruplaşdırılıb; heç bir qrupa aid olmayanlar «Digər obyektlər»dədir.</>)
+  if (!filtered && report.groups.length > 1) items.push(<>Obyektlər «Obyekt qrupu» üzrə qruplaşdırılıb; heç bir qrupa aid olmayanlar «Digər obyektlər»dədir.</>)
   items.push(<>Titul-dan fərq: H.Ə.M bir sətirdir (Təmizlik və Yaşıllıq birlikdə), elektrik sifarişləri isə «Əsas» vərəqindəki kimi öz obyektlərindədir.</>)
   return (
     <section aria-label="Hesabatı necə oxumalı" className="-mt-1">
