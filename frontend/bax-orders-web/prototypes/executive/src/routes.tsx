@@ -11,6 +11,7 @@ import { OrderPage } from './pages/OrderPage'
 import { NotFound } from './pages/NotFound'
 import { selectYear, YEAR, YEARS } from './data/model'
 import { ExecLayout, type FrameHandle } from './exec/ExecLayout'
+import { BootLoader } from './ui/loading'
 import { HomePage } from './exec/home/HomePage'
 import { ReportPage } from './exec/report/ReportPage'
 import { ConceptLayout } from './concepts/shared'
@@ -52,8 +53,8 @@ export function appRoutes(start: string | undefined = import.meta.env.VITE_START
     // only gain the sidebar beside them.
     {
       element: <ExecLayout />,
-      // While the map's code arrives on a first visit straight to /xerite.
-      hydrateFallbackElement: <p style={{ margin: '4rem auto', maxWidth: '20rem', textAlign: 'center', font: '15px system-ui, sans-serif', color: '#5a6a70' }}>Yüklənir…</p>,
+      // While the map's code arrives on a first visit straight to /xerite: the first screen's grid, as index.html draws it.
+      hydrateFallbackElement: <BootLoader />,
       children: [
         ...(start ? [] : [{ index: true, element: <HomePage /> }]),
         // «Hesabat»: the workbook's «Titul» report, worked out from the lines, in the frame's own page column.
