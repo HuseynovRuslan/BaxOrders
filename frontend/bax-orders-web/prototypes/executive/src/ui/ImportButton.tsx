@@ -3,6 +3,7 @@ import { Download, Upload, X } from 'lucide-react'
 import { approvalIn, LEGACY_YEAR } from '../data/model'
 import { money, monthName, monthNames, signedMoney } from '../lib/format'
 import { useBackupDownload } from './backupDownload'
+import { Busy } from './loading'
 import './select.css'
 
 /**
@@ -167,9 +168,7 @@ export function ImportButton() {
           )}
 
           <div aria-live="polite">
-            {status.kind === 'busy' && (
-              <p className="text-sm text-ink-2">{status.step === 'check' ? 'Yoxlanılır…' : action === 'import' ? 'Yüklənir…' : 'Geri qaytarılır…'}</p>
-            )}
+            {status.kind === 'busy' && <Busy>{status.step === 'check' ? 'Yoxlanılır' : action === 'import' ? 'Yüklənir' : 'Geri qaytarılır'}</Busy>}
             {status.kind === 'error' && <ErrorBox message={status.message} details={status.details} />}
             {status.kind === 'checked' && <Outcome answer={status.answer} action={action} done={false} />}
             {status.kind === 'done' && <Outcome answer={status.answer} action={action} done />}
