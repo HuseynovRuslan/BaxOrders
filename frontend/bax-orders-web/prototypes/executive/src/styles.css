@@ -7,7 +7,7 @@
  * meanings never share a colour.
  */
 @theme {
-  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   --font-figure: "Source Serif 4", ui-serif, Georgia, serif;
 
   --color-ink: #12263a;
