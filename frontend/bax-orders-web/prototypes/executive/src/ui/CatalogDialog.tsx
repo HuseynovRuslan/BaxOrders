@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { categories, LAST_MONTH_WITH_DATA, linesOfEveryYear, sites, YEAR, type Line, type Product } from '../data/model'
 import { money, moneyParts, monthName, monthNames } from '../lib/format'
 import { callApi, ChangeLines, ErrorBox, KeyField, keyRequired, OutcomeBox, ReopenButton, type Changes } from './ImportButton'
+import { Busy } from './loading'
 import { Select } from './Select'
 import { SuggestField } from './SuggestField'
 
@@ -267,7 +268,7 @@ export function CatalogDialog({ task, keyValue, onKey, onClose }: { task: Catalo
         {editing && keyRequired && <KeyField value={keyValue} onChange={(value) => { onKey(value); reset() }} />}
 
         <div aria-live="polite">
-          {status.kind === 'busy' && <p className="text-sm text-ink-2">{status.step === 'check' ? 'Yoxlanılır…' : 'Yadda saxlanılır…'}</p>}
+          {status.kind === 'busy' && <Busy>{status.step === 'check' ? 'Yoxlanılır' : 'Yadda saxlanılır'}</Busy>}
           {status.kind === 'error' && <ErrorBox message={status.message} details={status.details} />}
           {(status.kind === 'checked' || status.kind === 'done') && (
             <OutcomeBox done={status.kind === 'done'} heading={status.kind === 'done' ? 'Yadda saxlandı: dəyişiklik hamı üçün keçərlidir.' : 'Yoxlandı — hələ heç nə dəyişməyib.'}>
